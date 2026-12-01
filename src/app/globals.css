@@ -1,0 +1,131 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --os7-bg: #202020;
+  --os7-surface: #2B2B2B;
+  --os7-surface-deep: #1A1A1A;
+  --os7-accent: #C65D25;
+  --os7-accent-hover: #D86E34;
+  --os7-text: #F4F4F4;
+  --os7-muted: #A5A5A5;
+  --os7-border: #414141;
+}
+
+html {
+  background-color: var(--os7-bg);
+  color: var(--os7-text);
+  scroll-behavior: smooth;
+  overflow-x: clip;
+}
+
+body {
+  background-color: var(--os7-bg);
+  color: var(--os7-text);
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Lightweight inline SVG paper grain + laid paper micro-texture */
+.paper-surface-grain {
+  background-image:
+    repeating-linear-gradient(
+      0deg,
+      rgba(255, 255, 255, 0.011) 0px,
+      rgba(255, 255, 255, 0.011) 1px,
+      transparent 1px,
+      transparent 3px
+    ),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140' viewBox='0 0 140 140'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23g)' opacity='0.032'/%3E%3C/svg%3E");
+}
+
+/* Tactile Archival Paper Card */
+.archival-card {
+  position: relative;
+  background-color: #2B2B2B;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.025'/%3E%3C/svg%3E");
+  border: 1px solid #414141;
+  border-radius: 2px 5px 2px 2px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 248, 240, 0.07),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.35),
+    0 10px 24px -8px rgba(0, 0, 0, 0.56),
+    0 2px 6px rgba(0, 0, 0, 0.3);
+  transition:
+    transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.22s ease,
+    box-shadow 0.22s ease;
+}
+
+.archival-card-interactive:hover {
+  transform: translateY(-2px);
+  border-color: #5c5c5c;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 248, 240, 0.1),
+    0 16px 30px -10px rgba(0, 0, 0, 0.66);
+}
+
+.archival-card.has-fold::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 11px;
+  height: 11px;
+  background: linear-gradient(225deg, #202020 48%, #4a4a4a 50%, #343434 55%);
+  border-bottom-left-radius: 2px;
+  z-index: 4;
+  pointer-events: none;
+}
+
+.sheet-stack {
+  position: relative;
+}
+
+.sheet-stack::after {
+  content: "";
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  right: -4px;
+  bottom: -4px;
+  background: #252525;
+  border: 1px solid #383838;
+  border-radius: 2px 5px 2px 2px;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.sheet-stack > * {
+  position: relative;
+  z-index: 1;
+}
+
+.photo-mat {
+  background: #1b1b1b;
+  border: 1px solid #363636;
+  box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.65);
+}
+
+.crop-mark {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  border-color: rgba(244, 244, 244, 0.35);
+  pointer-events: none;
+  z-index: 3;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}

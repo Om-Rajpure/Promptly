@@ -1,0 +1,326 @@
+import { isSupabaseConfigured } from "./supabase/config";
+import { createSupabaseServerClient } from "./supabase/server";
+import {
+  SEED_CATEGORIES,
+  SEED_PROMPTS,
+  SEED_SITE_SETTINGS,
+  SEED_STATS
+} from "./seed-data";
+import type {
+  Category,
+  MediaType,
+  PlatformStats,
+  PromptWithCategory,
+  SiteSettings
+} from "@/types/database";
+
+export interface PromptFilterParams {
+  categorySlug?: string;
+  mediaType?: MediaType | "all";
+  aiTool?: string;
+  search?: string;
+  sort?: "newest" | "most_copied" | "most_popular";
+  limit?: number;
+  offset?: number;
+  featuredOnly?: boolean;
+}
+
+function nowIso(): string {
+  return new Date().toISOString();
+}
+
+export async function getPlatformStats(): Promise<PlatformStats> {
+  if (!isSupabaseConfigured()) {
+    return SEED_STATS;
+  }
+
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return SEED_STATS;
+
+  const { data, error } = await supabase.rpc("get_platform_stats");
+  if (error || !data || !Array.isArray(data) || data.length === 0) {
+    return {
+      total_prompts: 0,
+      photo_prompts: 0,
+      video_prompts: 0,
+      total_copies: 0,
+      total_views: 0,
+      is_database_connected: true
+    };
+  }
+
+  const row = data[0];
+  return {
+    total_prompts: Number(row.total_prompts ?? 0),
+    photo_prompts: Number(row.photo_prompts ?? 0),
+    video_prompts: Number(row.video_prompts ?? 0),
+    total_copies: Number(row.total_copies ?? 0),
+    total_views: Number(row.total_views ?? 0),
+    is_database_connected: true
+  };
+}
+
+export async function getCategories(): Promise<Category[]> {
+  if (!isSupabaseConfigured()) {
+    return SEED_CATEGORIES.map((c) => ({
+      ...c,
+      prompt_count: SEED_PROMPTS.filter((p) => p.category.slug === c.slug).length
+    }));
+  }
+
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return [];
+
+  const { data, error } = await supabase
+    .from("categories")
+    .select("*")
+    .order("display_order", { ascending: true })
+    .order("name", { ascending: true });
+
+  if (error || !data) return [];
+  return data as Category[];
+}
+
+export async function getCategoryBySlug(slug: string): Promise<Category | null> {
+  if (!isSupabaseConfigured()) {
+    return SEED_CATEGORIES.find((c) => c.slug === slug) ?? null;
+  }
+
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return null;
+
+  const { data, error } = await supabase
+    .from("categories")
+    .select("*")
+    .eq("slug", slug)
+    .maybeSingle();
+
+  if (error || !data) return null;
+  return data as Category;
+}
+
+export async function getPublishedPrompts(
+  params: PromptFilterParams = {}
+): Promise<{ items: PromptWithCategory[]; total: number }> {
+  const {
+    categorySlug,
+    mediaType = "all",
+    aiTool,
+    search,
+    sort = "newest",
+    limit = 24,
+    offset = 0,
+    featuredOnly = false
+  } = params;
+
+  if (!isSupabaseConfigured()) {
+    let list = [...SEED_PROMPTS];
+    if (featuredOnly) list = list.filter((p) => p.is_featured);
+    if (categorySlug && categorySlug !== "all") {
+      list = list.filter((p) => p.category.slug === categorySlug);
+    }
+    if (mediaType !== "all") {
+      list = list.filter((p) => p.media_type === mediaType);
+    }
+    if (aiTool && aiTool !== "all") {
+      const needle = aiTool.toLowerCase();
+      list = list.filter((p) =>
+        p.ai_tools.some((t) => t.toLowerCase().includes(needle))
+      );
+    }
+    if (search?.trim()) {
+      const q = search.trim().toLowerCase();
+      list = list.filter(
+        (p) =>
+          p.title.toLowerCase().includes(q) ||
+          p.description.toLowerCase().includes(q) ||
+          p.category.name.toLowerCase().includes(q) ||
+          p.tags.some((t) => t.toLowerCase().includes(q))
+      );
+    }
+    const total = list.length;
+    return { items: list.slice(offset, offset + limit), total };
+  }
+
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return { items: [], total: 0 };
+
+  let categoryId: string | undefined;
+  if (categorySlug && categorySlug !== "all") {
+    const cat = await getCategoryBySlug(categorySlug);
+    if (!cat) return { items: [], total: 0 };
+    categoryId = cat.id;
+  }
+
+  let query = supabase
+    .from("prompts")
+    .select("*, category:categories(id, name, slug)", { count: "exact" })
+    .eq("status", "published")
+    .or(`published_at.is.null,published_at.lte.${nowIso()}`);
+
+  if (featuredOnly) query = query.eq("is_featured", true);
+  if (categoryId) query = query.eq("category_id", categoryId);
+  if (mediaType !== "all") query = query.eq("media_type", mediaType);
+  if (aiTool && aiTool !== "all") query = query.contains("ai_tools", [aiTool]);
+  if (search?.trim()) {
+    const safe = search.trim().replace(/[%_]/g, "");
+    query = query.or(
+      `title.ilike.%${safe}%,description.ilike.%${safe}%,tags.cs.{${safe.toLowerCase()}}`
+    );
+  }
+
+  query = query
+    .order("published_at", { ascending: false, nullsFirst: false })
+    .order("created_at", { ascending: false });
+
+  if (sort === "newest") {
+    query = query.range(offset, offset + limit - 1);
+  }
+
+  const { data, count, error } = await query;
+  if (error || !data) return { items: [], total: 0 };
+
+  let items = data as unknown as PromptWithCategory[];
+
+  // Attach genuine analytics counts for sorting or display
+  if (items.length > 0 && (sort === "most_copied" || sort === "most_popular")) {
+    const enriched = await Promise.all(
+      items.map(async (item) => {
+        const counts = await getPromptEventCounts(item.id);
+        return { ...item, ...counts };
+      })
+    );
+    if (sort === "most_copied") {
+      enriched.sort((a, b) => (b.copies_count ?? 0) - (a.copies_count ?? 0));
+    } else {
+      enriched.sort(
+        (a, b) =>
+          (b.views_count ?? 0) +
+          (b.copies_count ?? 0) * 3 -
+          ((a.views_count ?? 0) + (a.copies_count ?? 0) * 3)
+      );
+    }
+    items = enriched.slice(offset, offset + limit);
+  }
+
+  return { items, total: count ?? items.length };
+}
+
+export async function getPromptEventCounts(promptId: string) {
+  if (!isSupabaseConfigured()) {
+    return { views_count: 0, copies_count: 0, shares_count: 0 };
+  }
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return { views_count: 0, copies_count: 0, shares_count: 0 };
+
+  const { data } = await supabase.rpc("get_prompt_event_counts", {
+    target_prompt_id: promptId
+  });
+  const row = Array.isArray(data) && data.length > 0 ? data[0] : null;
+  return {
+    views_count: Number(row?.views_count ?? 0),
+    copies_count: Number(row?.copies_count ?? 0),
+    shares_count: Number(row?.shares_count ?? 0)
+  };
+}
+
+export async function getPromptBySlug(
+  slug: string
+): Promise<PromptWithCategory | null> {
+  if (!isSupabaseConfigured()) {
+    return SEED_PROMPTS.find((p) => p.slug === slug) ?? null;
+  }
+
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return null;
+
+  const { data, error } = await supabase
+    .from("prompts")
+    .select("*, category:categories(id, name, slug)")
+    .eq("slug", slug)
+    .eq("status", "published")
+    .or(`published_at.is.null,published_at.lte.${nowIso()}`)
+    .maybeSingle();
+
+  if (error || !data) return null;
+  const counts = await getPromptEventCounts(data.id);
+  return {
+    ...(data as unknown as PromptWithCategory),
+    ...counts
+  };
+}
+
+export async function getRelatedPrompts(
+  currentId: string,
+  categoryId: string,
+  limit = 4
+): Promise<PromptWithCategory[]> {
+  if (!isSupabaseConfigured()) {
+    const sameCat = SEED_PROMPTS.filter(
+      (p) => p.id !== currentId && p.category_id === categoryId
+    );
+    const others = SEED_PROMPTS.filter(
+      (p) => p.id !== currentId && p.category_id !== categoryId
+    );
+    return [...sameCat, ...others].slice(0, limit);
+  }
+
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return [];
+
+  const { data } = await supabase
+    .from("prompts")
+    .select("*, category:categories(id, name, slug)")
+    .eq("status", "published")
+    .neq("id", currentId)
+    .or(`published_at.is.null,published_at.lte.${nowIso()}`)
+    .order("is_featured", { ascending: false })
+    .order("published_at", { ascending: false })
+    .limit(limit * 2);
+
+  if (!data) return [];
+  const typed = data as unknown as PromptWithCategory[];
+  const sameCat = typed.filter((p) => p.category_id === categoryId);
+  const rest = typed.filter((p) => p.category_id !== categoryId);
+  return [...sameCat, ...rest].slice(0, limit);
+}
+
+export async function getSiteSettings(): Promise<SiteSettings> {
+  if (!isSupabaseConfigured()) {
+    return SEED_SITE_SETTINGS;
+  }
+
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return SEED_SITE_SETTINGS;
+
+  const { data, error } = await supabase
+    .from("site_settings")
+    .select("*")
+    .eq("id", 1)
+    .maybeSingle();
+
+  if (error || !data) return SEED_SITE_SETTINGS;
+  return data as SiteSettings;
+}
+
+export async function getAllPublishedSlugs(): Promise<
+  Array<{ slug: string; updated_at: string }>
+> {
+  if (!isSupabaseConfigured()) {
+    return SEED_PROMPTS.map((p) => ({
+      slug: p.slug,
+      updated_at: p.updated_at
+    }));
+  }
+
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return [];
+
+  const { data } = await supabase
+    .from("prompts")
+    .select("slug, updated_at")
+    .eq("status", "published")
+    .or(`published_at.is.null,published_at.lte.${nowIso()}`);
+
+  return (data ?? []) as Array<{ slug: string; updated_at: string }>;
+}
