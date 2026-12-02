@@ -5,34 +5,43 @@ import {
   clearLoginRateLimit,
   resolveAdminRole
 } from "@/lib/auth";
+import {
+  getTrustedClientIp,
+  isPayloadTooLarge,
+  verifySameOrigin
+} from "@/lib/security";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 const loginSchema = z.object({
-  email: z.string().trim().email(),
+  email: z.string().trim().email().max(160),
   password: z.string().min(6).max(200)
 });
 
 export async function POST(request: NextRequest) {
+  if (!verifySameOrigin(request)) {
+    return NextResponse.json({ error: "Forbidden origin" }, { status: 403 });
+  }
+
+  if (isPayloadTooLarge(request, 8192)) {
+    return NextResponse.json({ error: "Payload too large" }, { status: 413 });
+  }
+
   if (!isSupabaseConfigured()) {
     return NextResponse.json(
-      {
-        error:
-          "Supabase environment variables are not configured. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY in .env.local."
-      },
+      { error: "Authentication service is not configured." },
       { status: 503 }
     );
   }
 
-  const ip =
-    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "local";
-  const rate = checkLoginRateLimit(ip);
-  if (!rate.allowed) {
+  const ip = getTrustedClientIp(request);
+  const ipRate = checkLoginRateLimit(`ip:${ip}`);
+  if (!ipRate.allowed) {
     return NextResponse.json(
       {
-        error: `Too many login attempts. Try again in ${rate.retryAfterSeconds} seconds.`
+        error: `Too many login attempts. Try again in ${ipRate.retryAfterSeconds} seconds.`
       },
-      { status: 429 }
+      { status: 429, headers: { "Cache-Control": "no-store" } }
     );
   }
 
@@ -51,6 +60,17 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  const emailKey = `acct:${parsed.data.email.toLowerCase()}`;
+  const acctRate = checkLoginRateLimit(emailKey);
+  if (!acctRate.allowed) {
+    return NextResponse.json(
+      {
+        error: `Too many login attempts. Try again in ${acctRate.retryAfterSeconds} seconds.`
+      },
+      { status: 429, headers: { "Cache-Control": "no-store" } }
+    );
+  }
+
   const supabase = await createSupabaseServerClient();
   if (!supabase) {
     return NextResponse.json({ error: "Auth unavailable" }, { status: 503 });
@@ -65,7 +85,7 @@ export async function POST(request: NextRequest) {
   if (authError || !authData.user) {
     return NextResponse.json(
       { error: "Invalid email or password." },
-      { status: 401 }
+      { status: 401, headers: { "Cache-Control": "no-store" } }
     );
   }
 
@@ -74,10 +94,14 @@ export async function POST(request: NextRequest) {
     await supabase.auth.signOut();
     return NextResponse.json(
       { error: "Account is not authorized for administrator access." },
-      { status: 403 }
+      { status: 403, headers: { "Cache-Control": "no-store" } }
     );
   }
 
-  clearLoginRateLimit(ip);
-  return NextResponse.json({ ok: true, role });
+  clearLoginRateLimit(`ip:${ip}`);
+  clearLoginRateLimit(emailKey);
+  return NextResponse.json(
+    { ok: true, role },
+    { headers: { "Cache-Control": "no-store" } }
+  );
 }

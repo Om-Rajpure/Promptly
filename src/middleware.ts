@@ -2,14 +2,22 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 
+function applyAdminHeaders(res: NextResponse): NextResponse {
+  res.headers.set("Cache-Control", "no-store, no-cache, must-revalidate");
+  res.headers.set("X-Robots-Tag", "noindex, nofollow");
+  return res;
+}
+
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   if (!isSupabaseConfigured()) {
     if (pathname.startsWith("/om-admin") && pathname !== "/om-admin/login") {
-      return NextResponse.redirect(new URL("/om-admin/login", request.url));
+      return applyAdminHeaders(
+        NextResponse.redirect(new URL("/om-admin/login", request.url))
+      );
     }
-    return NextResponse.next();
+    return applyAdminHeaders(NextResponse.next());
   }
 
   let response = NextResponse.next({ request });
@@ -47,11 +55,13 @@ export async function middleware(request: NextRequest) {
 
   if (pathname.startsWith("/om-admin") && pathname !== "/om-admin/login") {
     if (!user) {
-      return NextResponse.redirect(new URL("/om-admin/login", request.url));
+      return applyAdminHeaders(
+        NextResponse.redirect(new URL("/om-admin/login", request.url))
+      );
     }
   }
 
-  return response;
+  return applyAdminHeaders(response);
 }
 
 export const config = {

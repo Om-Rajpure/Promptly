@@ -1,3 +1,4 @@
+import { sanitizePostgrestSearch } from "./security";
 import { isSupabaseConfigured } from "./supabase/config";
 import { createSupabaseServerClient } from "./supabase/server";
 import {
@@ -241,17 +242,20 @@ export async function getPublishedPrompts(
     aiTool,
     search,
     sort = "newest",
-    limit = 24,
-    offset = 0,
+    limit: rawLimit = 24,
+    offset: rawOffset = 0,
     featuredOnly = false
   } = params;
 
+  const limit = Math.min(100, Math.max(1, Math.floor(rawLimit)));
+  const offset = Math.max(0, Math.floor(rawOffset));
+
   if (!isSupabaseConfigured()) {
-    return filterSeedPrompts(params);
+    return filterSeedPrompts({ ...params, limit, offset });
   }
 
   const supabase = await createSupabaseServerClient();
-  if (!supabase) return filterSeedPrompts(params);
+  if (!supabase) return filterSeedPrompts({ ...params, limit, offset });
 
   let categoryId: string | undefined;
   if (categorySlug && categorySlug !== "all") {
@@ -271,10 +275,20 @@ export async function getPublishedPrompts(
   if (mediaType !== "all") query = query.eq("media_type", mediaType);
   if (aiTool && aiTool !== "all") query = query.contains("ai_tools", [aiTool]);
   if (search?.trim()) {
-    const safe = search.trim().replace(/[%_]/g, "");
-    query = query.or(
-      `title.ilike.%${safe}%,description.ilike.%${safe}%,tags.cs.{${safe.toLowerCase()}}`
-    );
+    const safe = sanitizePostgrestSearch(search);
+    if (safe) {
+      const escaped = safe.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
+      const tagToken = safe.toLowerCase().replace(/[^a-z0-9\- ]/g, "").trim();
+      if (tagToken) {
+        query = query.or(
+          `title.ilike."%${escaped}%",description.ilike."%${escaped}%",tags.cs.{"${tagToken}"}`
+        );
+      } else {
+        query = query.or(
+          `title.ilike."%${escaped}%",description.ilike."%${escaped}%"`
+        );
+      }
+    }
   }
 
   query = query
@@ -283,6 +297,9 @@ export async function getPublishedPrompts(
 
   if (sort === "newest") {
     query = query.range(offset, offset + limit - 1);
+  } else {
+    // Cap candidate window for engagement-sorted queries to avoid unbounded N+1 lookups
+    query = query.limit(100);
   }
 
   const { data, count, error } = await query;

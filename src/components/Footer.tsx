@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowUpRight, ExternalLink, Mail } from "lucide-react";
 import { PromptlyBrandLockup } from "@/components/brand/PromptlyLogo";
+import { safeHref } from "@/lib/security";
 import type { Category, SiteSettings } from "@/types/database";
 
 interface FooterProps {
@@ -152,7 +153,7 @@ export function Footer({ settings, categories = [] }: FooterProps) {
               </li>
               <li>
                 <a
-                  href={settings.instagram_url}
+                  href={safeHref(settings.instagram_url, "https://instagram.com")}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1.5 text-[#E9A66B] transition hover:text-white"

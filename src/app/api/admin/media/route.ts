@@ -1,6 +1,14 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getAuthenticatedAdmin } from "@/lib/auth";
+import { verifySameOrigin } from "@/lib/security";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
+import { uuidSchema } from "@/lib/validation";
+
+const ALLOWED_BUCKETS = new Set([
+  "prompt-media",
+  "prompt-posters",
+  "category-thumbs"
+]);
 
 export async function GET() {
   const admin = await getAuthenticatedAdmin();
@@ -10,7 +18,7 @@ export async function GET() {
 
   const client = createSupabaseAdminClient();
   if (!client) {
-    return NextResponse.json({ error: "Service role missing" }, { status: 503 });
+    return NextResponse.json({ error: "Storage service unavailable" }, { status: 503 });
   }
 
   const [{ data: assets }, { data: prompts }] = await Promise.all([
@@ -37,41 +45,51 @@ export async function GET() {
     };
   });
 
-  return NextResponse.json({ assets: enriched });
+  return NextResponse.json(
+    { assets: enriched },
+    { headers: { "Cache-Control": "no-store" } }
+  );
 }
 
 export async function DELETE(request: NextRequest) {
+  if (!verifySameOrigin(request)) {
+    return NextResponse.json({ error: "Forbidden origin" }, { status: 403 });
+  }
+
   const admin = await getAuthenticatedAdmin();
   if (!admin) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const id = request.nextUrl.searchParams.get("id");
-  const force = request.nextUrl.searchParams.get("force") === "true";
-  if (!id) {
-    return NextResponse.json({ error: "Missing asset id" }, { status: 400 });
+  const rawId = request.nextUrl.searchParams.get("id");
+  const parsedId = uuidSchema.safeParse(rawId);
+  if (!parsedId.success) {
+    return NextResponse.json({ error: "Invalid asset id" }, { status: 400 });
   }
+
+  const force = request.nextUrl.searchParams.get("force") === "true";
 
   const client = createSupabaseAdminClient();
   if (!client) {
-    return NextResponse.json({ error: "Service role missing" }, { status: 503 });
+    return NextResponse.json({ error: "Storage service unavailable" }, { status: 503 });
   }
 
   const { data: asset } = await client
     .from("media_assets")
     .select("*")
-    .eq("id", id)
+    .eq("id", parsedId.data)
     .maybeSingle();
 
   if (!asset) {
     return NextResponse.json({ error: "Asset not found" }, { status: 404 });
   }
 
+  const escapedUrl = asset.public_url.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
   const { data: refs } = await client
     .from("prompts")
     .select("id, status")
     .or(
-      `media_url.eq.${asset.public_url},thumbnail_url.eq.${asset.public_url},og_image_url.eq.${asset.public_url}`
+      `media_url.eq."${escapedUrl}",thumbnail_url.eq."${escapedUrl}",og_image_url.eq."${escapedUrl}"`
     );
 
   const publishedRefs = (refs ?? []).filter((r) => r.status === "published");
@@ -86,10 +104,19 @@ export async function DELETE(request: NextRequest) {
 
   const [bucket, ...rest] = asset.storage_path.split("/");
   const path = rest.join("/");
-  if (bucket && path) {
+  if (
+    bucket &&
+    ALLOWED_BUCKETS.has(bucket) &&
+    path &&
+    !path.includes("..") &&
+    !path.startsWith("/")
+  ) {
     await client.storage.from(bucket).remove([path]);
   }
 
-  await client.from("media_assets").delete().eq("id", id);
-  return NextResponse.json({ ok: true });
+  await client.from("media_assets").delete().eq("id", parsedId.data);
+  return NextResponse.json(
+    { ok: true },
+    { headers: { "Cache-Control": "no-store" } }
+  );
 }

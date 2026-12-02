@@ -1,5 +1,6 @@
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { redirect } from "next/navigation";
+import { checkSlidingRateLimit, clearSlidingRateLimit } from "./security";
 import { isSupabaseConfigured } from "./supabase/config";
 import {
   createSupabaseAdminClient,
@@ -14,7 +15,8 @@ export interface AuthenticatedAdmin {
 
 /**
  * Resolves an authenticated Supabase user's admin role from `admin_profiles`,
- * auto-provisioning the `owner` profile for a verified `ADMIN_OWNER_EMAIL`.
+ * auto-provisioning the `owner` profile for a verified `ADMIN_OWNER_EMAIL` only
+ * when no existing profile row explicitly overrides it.
  */
 export async function resolveAdminRole(
   user: User,
@@ -24,11 +26,13 @@ export async function resolveAdminRole(
     .from("admin_profiles")
     .select("role")
     .eq("user_id", user.id)
-    .in("role", ["owner", "admin"])
     .maybeSingle();
 
   if (!profileError && profile) {
-    return profile.role as "owner" | "admin";
+    if (profile.role === "owner" || profile.role === "admin") {
+      return profile.role;
+    }
+    return null;
   }
 
   const configuredOwnerEmail = process.env.ADMIN_OWNER_EMAIL?.trim().toLowerCase();
@@ -37,7 +41,6 @@ export async function resolveAdminRole(
     user.email?.toLowerCase() === configuredOwnerEmail &&
     Boolean(user.email_confirmed_at)
   ) {
-    // Auto-bootstrap owner row in admin_profiles once migrations are applied
     const adminClient = createSupabaseAdminClient();
     if (adminClient) {
       await adminClient
@@ -91,37 +94,13 @@ export async function requireAdminPage(): Promise<AuthenticatedAdmin> {
   return admin;
 }
 
-/**
- * Lightweight in-memory sliding-window rate limiter for authentication attempts.
- */
-const loginAttemptMap = new Map<string, { count: number; resetAt: number }>();
-
 export function checkLoginRateLimit(key: string): {
   allowed: boolean;
   retryAfterSeconds: number;
 } {
-  const now = Date.now();
-  const windowMs = 15 * 60 * 1000; // 15 minutes
-  const maxAttempts = 8;
-
-  const existing = loginAttemptMap.get(key);
-  if (!existing || existing.resetAt <= now) {
-    loginAttemptMap.set(key, { count: 1, resetAt: now + windowMs });
-    return { allowed: true, retryAfterSeconds: 0 };
-  }
-
-  if (existing.count >= maxAttempts) {
-    return {
-      allowed: false,
-      retryAfterSeconds: Math.max(1, Math.ceil((existing.resetAt - now) / 1000))
-    };
-  }
-
-  existing.count += 1;
-  loginAttemptMap.set(key, existing);
-  return { allowed: true, retryAfterSeconds: 0 };
+  return checkSlidingRateLimit("auth-login", key, 8, 15 * 60 * 1000);
 }
 
 export function clearLoginRateLimit(key: string): void {
-  loginAttemptMap.delete(key);
+  clearSlidingRateLimit("auth-login", key);
 }

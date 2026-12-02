@@ -1,12 +1,41 @@
 import { createHash } from "crypto";
 import { NextResponse, type NextRequest } from "next/server";
-import { analyticsEventSchema } from "@/lib/validation";
+import {
+  checkSlidingRateLimit,
+  getTrustedClientIp,
+  isPayloadTooLarge,
+  verifySameOrigin
+} from "@/lib/security";
 import { isServiceRoleConfigured } from "@/lib/supabase/config";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
+import { analyticsEventSchema } from "@/lib/validation";
 
 const BOT_UA_REGEX = /bot|crawler|spider|slurp|bingpreview|lighthouse|headless|curl|wget|python/i;
 
+function getAnalyticsSalt(): string {
+  const configured = process.env.ANALYTICS_SALT?.trim();
+  if (configured && configured !== "change-this-to-a-random-32-character-secret") {
+    return configured;
+  }
+  const secretKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() ?? "";
+  return createHash("sha256").update(`promptly-salt:${secretKey}`).digest("hex");
+}
+
 export async function POST(request: NextRequest) {
+  if (!verifySameOrigin(request)) {
+    return NextResponse.json({ error: "Forbidden origin" }, { status: 403 });
+  }
+
+  if (isPayloadTooLarge(request, 2048)) {
+    return NextResponse.json({ error: "Payload too large" }, { status: 413 });
+  }
+
+  const ip = getTrustedClientIp(request);
+  const rate = checkSlidingRateLimit("analytics-ip", ip, 60, 60 * 1000);
+  if (!rate.allowed) {
+    return NextResponse.json({ recorded: false, reason: "rate_limited" }, { status: 429 });
+  }
+
   let body: unknown;
   try {
     body = await request.json();
@@ -33,16 +62,28 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ recorded: false, reason: "unconfigured" });
   }
 
-  const ip =
-    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "0.0.0.0";
-  const salt = process.env.ANALYTICS_SALT || "promptly-default-salt";
+  // Only record analytics for genuinely published prompts
+  const nowIso = new Date().toISOString();
+  const { data: publishedPrompt } = await adminClient
+    .from("prompts")
+    .select("id")
+    .eq("id", parsed.data.prompt_id)
+    .eq("status", "published")
+    .or(`published_at.is.null,published_at.lte.${nowIso}`)
+    .maybeSingle();
+
+  if (!publishedPrompt) {
+    return NextResponse.json({ recorded: false, reason: "not_published" });
+  }
+
+  const salt = getAnalyticsSalt();
   const dayBucket = new Date().toISOString().slice(0, 10);
   const sessionHash = createHash("sha256")
-    .update(`${ip}:${ua}:${salt}:${dayBucket}`)
+    .update(`${ip}:${salt}:${dayBucket}`)
     .digest("hex")
     .slice(0, 32);
 
-  // Deduplicate repeated events from the same session within short window
+  // Deduplicate repeated events from the same IP+day within short window
   const windowMinutes = parsed.data.event_type === "view" ? 15 : 1;
   const since = new Date(Date.now() - windowMinutes * 60 * 1000).toISOString();
 
@@ -66,6 +107,7 @@ export async function POST(request: NextRequest) {
   });
 
   if (error) {
+    console.error("Analytics insert error:", error.message);
     return NextResponse.json({ error: "Failed to record event" }, { status: 500 });
   }
 

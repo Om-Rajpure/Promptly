@@ -1,6 +1,7 @@
 import { revalidatePath } from "next/cache";
 import { NextResponse, type NextRequest } from "next/server";
 import { getAuthenticatedAdmin } from "@/lib/auth";
+import { isPayloadTooLarge, verifySameOrigin } from "@/lib/security";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import { promptPayloadSchema } from "@/lib/validation";
 
@@ -12,7 +13,7 @@ export async function GET() {
 
   const client = createSupabaseAdminClient();
   if (!client) {
-    return NextResponse.json({ error: "Service role missing" }, { status: 503 });
+    return NextResponse.json({ error: "Database unavailable" }, { status: 503 });
   }
 
   const { data, error } = await client
@@ -21,13 +22,28 @@ export async function GET() {
     .order("updated_at", { ascending: false });
 
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    console.error("Admin prompts list error:", error.message);
+    return NextResponse.json(
+      { error: "Failed to load prompts." },
+      { status: 500 }
+    );
   }
 
-  return NextResponse.json({ prompts: data ?? [] });
+  return NextResponse.json(
+    { prompts: data ?? [] },
+    { headers: { "Cache-Control": "no-store" } }
+  );
 }
 
 export async function POST(request: NextRequest) {
+  if (!verifySameOrigin(request)) {
+    return NextResponse.json({ error: "Forbidden origin" }, { status: 403 });
+  }
+
+  if (isPayloadTooLarge(request, 65536)) {
+    return NextResponse.json({ error: "Payload too large" }, { status: 413 });
+  }
+
   const admin = await getAuthenticatedAdmin();
   if (!admin) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -50,7 +66,7 @@ export async function POST(request: NextRequest) {
 
   const client = createSupabaseAdminClient();
   if (!client) {
-    return NextResponse.json({ error: "Service role missing" }, { status: 503 });
+    return NextResponse.json({ error: "Database unavailable" }, { status: 503 });
   }
 
   const payload = parsed.data;
@@ -69,14 +85,33 @@ export async function POST(request: NextRequest) {
     .single();
 
   if (error) {
-    const status = error.code === "23505" ? 409 : 500;
-    return NextResponse.json({ error: error.message }, { status });
+    if (error.code === "23505") {
+      return NextResponse.json(
+        { error: "A prompt with this slug already exists." },
+        { status: 409 }
+      );
+    }
+    if (error.code === "23503") {
+      return NextResponse.json(
+        { error: "Selected category does not exist." },
+        { status: 400 }
+      );
+    }
+    console.error("Prompt create error:", error.message);
+    return NextResponse.json(
+      { error: "Failed to create prompt." },
+      { status: 500 }
+    );
   }
 
   revalidatePath("/");
   revalidatePath("/explore");
+  revalidatePath("/categories");
   revalidatePath(`/prompts/${data.slug}`);
   revalidatePath("/sitemap.xml");
 
-  return NextResponse.json({ prompt: data }, { status: 201 });
+  return NextResponse.json(
+    { prompt: data },
+    { status: 201, headers: { "Cache-Control": "no-store" } }
+  );
 }

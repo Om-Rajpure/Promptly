@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { PromptlyBrandLockup } from "@/components/brand/PromptlyLogo";
 import { useSavedSlugs } from "@/lib/saved-prompts";
+import { safeHref } from "@/lib/security";
 import type { Category } from "@/types/database";
 
 interface NavbarProps {
@@ -629,7 +630,7 @@ export function Navbar({
 
           <div className="mt-auto flex items-center justify-between border-t border-[#E8E3DD] pt-5 text-xs text-[#716A63]">
             <a
-              href={instagramUrl}
+              href={safeHref(instagramUrl, "https://instagram.com")}
               target="_blank"
               rel="noopener noreferrer"
               className="font-semibold text-[#A94B1C]"

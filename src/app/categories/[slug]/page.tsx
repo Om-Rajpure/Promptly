@@ -13,6 +13,7 @@ import {
   getPublishedPrompts,
   getSiteSettings
 } from "@/lib/data";
+import { safeJsonLd } from "@/lib/security";
 import { getSiteUrl } from "@/lib/supabase/config";
 
 export const revalidate = 60;
@@ -85,7 +86,7 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
     <div className="flex min-h-screen flex-col bg-[#FAF8F5] text-[#202020]">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(breadcrumbSchema) }}
       />
       <Navbar instagramUrl={settings.instagram_url} categories={categories} />
 

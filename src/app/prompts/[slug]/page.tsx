@@ -15,6 +15,7 @@ import {
   getRelatedPrompts,
   getSiteSettings
 } from "@/lib/data";
+import { safeJsonLd } from "@/lib/security";
 import { getSiteUrl } from "@/lib/supabase/config";
 
 export const revalidate = 60;
@@ -143,7 +144,7 @@ export default async function PromptDetailPage({ params }: PromptDetailProps) {
     <div className="flex min-h-screen flex-col bg-[#FAF8F5] text-[#202020]">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(structuredData) }}
       />
       <AnalyticsBeacon promptId={prompt.id} />
       <Navbar instagramUrl={settings.instagram_url} categories={categories} />

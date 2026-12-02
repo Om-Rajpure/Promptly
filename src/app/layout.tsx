@@ -4,6 +4,7 @@ import {
   Manrope,
   Playfair_Display
 } from "next/font/google";
+import { safeJsonLd } from "@/lib/security";
 import { getSiteUrl } from "@/lib/supabase/config";
 import "./globals.css";
 
@@ -136,7 +137,7 @@ export default function RootLayout({
       <body className="flex min-h-screen flex-col bg-[#FAF8F5] font-sans text-[#202020] antialiased">
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(orgSchema) }}
+          dangerouslySetInnerHTML={{ __html: safeJsonLd(orgSchema) }}
         />
         {children}
       </body>

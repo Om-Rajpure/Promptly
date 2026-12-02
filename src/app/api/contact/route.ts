@@ -1,9 +1,34 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { contactMessageSchema } from "@/lib/validation";
+import {
+  checkSlidingRateLimit,
+  getTrustedClientIp,
+  isPayloadTooLarge,
+  verifySameOrigin
+} from "@/lib/security";
 import { isServiceRoleConfigured } from "@/lib/supabase/config";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
+import { contactMessageSchema } from "@/lib/validation";
 
 export async function POST(request: NextRequest) {
+  if (!verifySameOrigin(request)) {
+    return NextResponse.json({ error: "Forbidden origin" }, { status: 403 });
+  }
+
+  if (isPayloadTooLarge(request, 16384)) {
+    return NextResponse.json({ error: "Payload too large" }, { status: 413 });
+  }
+
+  const ip = getTrustedClientIp(request);
+  const rate = checkSlidingRateLimit("contact-form", ip, 5, 15 * 60 * 1000);
+  if (!rate.allowed) {
+    return NextResponse.json(
+      {
+        error: `Too many submissions. Please try again in ${rate.retryAfterSeconds} seconds.`
+      },
+      { status: 429 }
+    );
+  }
+
   let body: unknown;
   try {
     body = await request.json();
@@ -21,10 +46,7 @@ export async function POST(request: NextRequest) {
 
   if (!isServiceRoleConfigured()) {
     return NextResponse.json(
-      {
-        error:
-          "Database storage is not connected yet. Connect Supabase in .env.local to store contact inquiries."
-      },
+      { error: "Contact storage is temporarily unavailable." },
       { status: 503 }
     );
   }
@@ -41,6 +63,7 @@ export async function POST(request: NextRequest) {
   });
 
   if (error) {
+    console.error("Contact submission error:", error.message);
     return NextResponse.json(
       { error: "Could not save message" },
       { status: 500 }

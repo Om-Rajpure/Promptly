@@ -1,6 +1,7 @@
 import { revalidatePath } from "next/cache";
 import { NextResponse, type NextRequest } from "next/server";
 import { getAuthenticatedAdmin } from "@/lib/auth";
+import { isPayloadTooLarge, verifySameOrigin } from "@/lib/security";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import { siteSettingsSchema } from "@/lib/validation";
 
@@ -12,7 +13,7 @@ export async function GET() {
 
   const client = createSupabaseAdminClient();
   if (!client) {
-    return NextResponse.json({ error: "Service role missing" }, { status: 503 });
+    return NextResponse.json({ error: "Database unavailable" }, { status: 503 });
   }
 
   const { data } = await client
@@ -21,10 +22,21 @@ export async function GET() {
     .eq("id", 1)
     .maybeSingle();
 
-  return NextResponse.json({ settings: data });
+  return NextResponse.json(
+    { settings: data },
+    { headers: { "Cache-Control": "no-store" } }
+  );
 }
 
 export async function PATCH(request: NextRequest) {
+  if (!verifySameOrigin(request)) {
+    return NextResponse.json({ error: "Forbidden origin" }, { status: 403 });
+  }
+
+  if (isPayloadTooLarge(request, 65536)) {
+    return NextResponse.json({ error: "Payload too large" }, { status: 413 });
+  }
+
   const admin = await getAuthenticatedAdmin();
   if (!admin) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -47,7 +59,7 @@ export async function PATCH(request: NextRequest) {
 
   const client = createSupabaseAdminClient();
   if (!client) {
-    return NextResponse.json({ error: "Service role missing" }, { status: 503 });
+    return NextResponse.json({ error: "Database unavailable" }, { status: 503 });
   }
 
   const { data, error } = await client
@@ -57,7 +69,11 @@ export async function PATCH(request: NextRequest) {
     .single();
 
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    console.error("Settings update error:", error.message);
+    return NextResponse.json(
+      { error: "Failed to save website settings." },
+      { status: 500 }
+    );
   }
 
   revalidatePath("/");
@@ -66,5 +82,8 @@ export async function PATCH(request: NextRequest) {
   revalidatePath("/privacy");
   revalidatePath("/terms");
 
-  return NextResponse.json({ settings: data });
+  return NextResponse.json(
+    { settings: data },
+    { headers: { "Cache-Control": "no-store" } }
+  );
 }

@@ -40,7 +40,9 @@ interface ExplorePageProps {
 
 export default async function ExplorePage({ searchParams }: ExplorePageProps) {
   const sp = await searchParams;
-  const page = Math.max(1, Number(sp.page ?? "1") || 1);
+  const parsedPage = Math.floor(Number(sp.page ?? "1") || 1);
+  const page = Math.min(500, Math.max(1, parsedPage));
+  const safeQuery = (sp.q ?? "").slice(0, 100);
   const limit = 12;
   const offset = (page - 1) * limit;
 
@@ -54,7 +56,7 @@ export default async function ExplorePage({ searchParams }: ExplorePageProps) {
   const [categories, promptsRes, settings, popularTags] = await Promise.all([
     getCategories(),
     getPublishedPrompts({
-      search: sp.q,
+      search: safeQuery,
       categorySlug: sp.category || "all",
       mediaType: mediaParam,
       aiTool: sp.tool || "all",

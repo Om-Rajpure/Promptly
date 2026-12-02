@@ -7,6 +7,7 @@ import { Footer } from "@/components/Footer";
 import { Navbar } from "@/components/Navbar";
 import { SectionEyebrow } from "@/components/ui/SectionEyebrow";
 import { getCategories, getSiteSettings } from "@/lib/data";
+import { safeHref } from "@/lib/security";
 import { getSiteUrl } from "@/lib/supabase/config";
 
 export const revalidate = 60;
@@ -78,7 +79,7 @@ export default async function ContactPage() {
 
                 <div className="border-t border-[#E8E3DD] pt-3">
                   <a
-                    href={settings.instagram_url}
+                    href={safeHref(settings.instagram_url, "https://instagram.com")}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1.5 text-sm font-bold text-[#A94B1C] hover:underline"

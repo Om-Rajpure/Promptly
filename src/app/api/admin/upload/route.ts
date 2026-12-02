@@ -1,15 +1,25 @@
 import { randomUUID } from "crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { getAuthenticatedAdmin } from "@/lib/auth";
+import {
+  sanitizeDisplayFilename,
+  verifyFileMagicBytes,
+  verifySameOrigin
+} from "@/lib/security";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import {
   ALLOWED_IMAGE_MIMES,
   ALLOWED_VIDEO_MIMES,
   MAX_IMAGE_BYTES,
-  MAX_VIDEO_BYTES
+  MAX_VIDEO_BYTES,
+  uploadKindSchema
 } from "@/lib/validation";
 
 export async function POST(request: NextRequest) {
+  if (!verifySameOrigin(request)) {
+    return NextResponse.json({ error: "Forbidden origin" }, { status: 403 });
+  }
+
   const admin = await getAuthenticatedAdmin();
   if (!admin) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -17,17 +27,32 @@ export async function POST(request: NextRequest) {
 
   const client = createSupabaseAdminClient();
   if (!client) {
-    return NextResponse.json({ error: "Service role missing" }, { status: 503 });
+    return NextResponse.json({ error: "Storage service unavailable" }, { status: 503 });
   }
 
-  const formData = await request.formData();
+  let formData: FormData;
+  try {
+    formData = await request.formData();
+  } catch {
+    return NextResponse.json({ error: "Invalid multipart form data" }, { status: 400 });
+  }
+
   const file = formData.get("file");
-  const kind = (formData.get("kind") as string | null) || "photo";
+  const rawKind = (formData.get("kind") as string | null) || "photo";
+  const parsedKind = uploadKindSchema.safeParse(rawKind);
+  if (!parsedKind.success) {
+    return NextResponse.json({ error: "Invalid upload kind" }, { status: 400 });
+  }
 
   if (!(file instanceof File)) {
     return NextResponse.json({ error: "No file uploaded" }, { status: 400 });
   }
 
+  if (file.size <= 0) {
+    return NextResponse.json({ error: "Uploaded file is empty" }, { status: 400 });
+  }
+
+  const kind = parsedKind.data;
   const isVideo = kind === "video";
   const isPoster = kind === "poster";
   const isCategory = kind === "category";
@@ -38,7 +63,7 @@ export async function POST(request: NextRequest) {
 
   if (!allowedMimes.includes(file.type)) {
     return NextResponse.json(
-      { error: `Unsupported file type: ${file.type}` },
+      { error: "Unsupported file type." },
       { status: 400 }
     );
   }
@@ -53,16 +78,23 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  const buffer = Buffer.from(await file.arrayBuffer());
+  const verifiedExt = verifyFileMagicBytes(buffer, file.type);
+  if (!verifiedExt) {
+    return NextResponse.json(
+      { error: "File contents do not match the declared media format." },
+      { status: 400 }
+    );
+  }
+
   const bucket = isPoster
     ? "prompt-posters"
     : isCategory
       ? "category-thumbs"
       : "prompt-media";
 
-  const ext = file.name.split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g, "") || "bin";
-  const storagePath = `${new Date().toISOString().slice(0, 10)}/${randomUUID()}.${ext}`;
+  const storagePath = `${new Date().toISOString().slice(0, 10)}/${randomUUID()}.${verifiedExt}`;
 
-  const buffer = Buffer.from(await file.arrayBuffer());
   const { error: uploadError } = await client.storage
     .from(bucket)
     .upload(storagePath, buffer, {
@@ -71,8 +103,9 @@ export async function POST(request: NextRequest) {
     });
 
   if (uploadError) {
+    console.error("Storage upload error:", uploadError.message);
     return NextResponse.json(
-      { error: uploadError.message },
+      { error: "Failed to upload file to storage." },
       { status: 500 }
     );
   }
@@ -87,7 +120,7 @@ export async function POST(request: NextRequest) {
     .insert({
       storage_path: `${bucket}/${storagePath}`,
       public_url: publicUrl,
-      file_name: file.name,
+      file_name: sanitizeDisplayFilename(file.name),
       mime_type: file.type,
       size_bytes: file.size,
       media_type: assetType
@@ -95,9 +128,12 @@ export async function POST(request: NextRequest) {
     .select("*")
     .single();
 
-  return NextResponse.json({
-    url: publicUrl,
-    storage_path: `${bucket}/${storagePath}`,
-    asset
-  });
+  return NextResponse.json(
+    {
+      url: publicUrl,
+      storage_path: `${bucket}/${storagePath}`,
+      asset
+    },
+    { headers: { "Cache-Control": "no-store" } }
+  );
 }

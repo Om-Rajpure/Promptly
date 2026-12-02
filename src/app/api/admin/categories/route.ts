@@ -1,6 +1,7 @@
 import { revalidatePath } from "next/cache";
 import { NextResponse, type NextRequest } from "next/server";
 import { getAuthenticatedAdmin } from "@/lib/auth";
+import { isPayloadTooLarge, verifySameOrigin } from "@/lib/security";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import { categoryPayloadSchema } from "@/lib/validation";
 
@@ -12,7 +13,7 @@ export async function GET() {
 
   const client = createSupabaseAdminClient();
   if (!client) {
-    return NextResponse.json({ error: "Service role missing" }, { status: 503 });
+    return NextResponse.json({ error: "Database unavailable" }, { status: 503 });
   }
 
   const [{ data: categories }, { data: prompts }] = await Promise.all([
@@ -34,10 +35,21 @@ export async function GET() {
     prompt_count: counts.get(c.id) ?? 0
   }));
 
-  return NextResponse.json({ categories: enriched });
+  return NextResponse.json(
+    { categories: enriched },
+    { headers: { "Cache-Control": "no-store" } }
+  );
 }
 
 export async function POST(request: NextRequest) {
+  if (!verifySameOrigin(request)) {
+    return NextResponse.json({ error: "Forbidden origin" }, { status: 403 });
+  }
+
+  if (isPayloadTooLarge(request, 32768)) {
+    return NextResponse.json({ error: "Payload too large" }, { status: 413 });
+  }
+
   const admin = await getAuthenticatedAdmin();
   if (!admin) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -60,7 +72,7 @@ export async function POST(request: NextRequest) {
 
   const client = createSupabaseAdminClient();
   if (!client) {
-    return NextResponse.json({ error: "Service role missing" }, { status: 503 });
+    return NextResponse.json({ error: "Database unavailable" }, { status: 503 });
   }
 
   const { data, error } = await client
@@ -70,12 +82,25 @@ export async function POST(request: NextRequest) {
     .single();
 
   if (error) {
-    const status = error.code === "23505" ? 409 : 500;
-    return NextResponse.json({ error: error.message }, { status });
+    if (error.code === "23505") {
+      return NextResponse.json(
+        { error: "A category with this slug already exists." },
+        { status: 409 }
+      );
+    }
+    console.error("Category insert error:", error.message);
+    return NextResponse.json(
+      { error: "Failed to create category." },
+      { status: 500 }
+    );
   }
 
   revalidatePath("/");
   revalidatePath("/explore");
+  revalidatePath("/categories");
   revalidatePath("/sitemap.xml");
-  return NextResponse.json({ category: data }, { status: 201 });
+  return NextResponse.json(
+    { category: data },
+    { status: 201, headers: { "Cache-Control": "no-store" } }
+  );
 }

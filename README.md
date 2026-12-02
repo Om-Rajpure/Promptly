@@ -35,13 +35,13 @@ cp .env.example .env.local
 
 ## 4. Provisioning the Owner Admin Account
 
-Admin passwords are never hardcoded in source code. The designated owner email is `omrajpure3@gmail.com` (`ADMIN_OWNER_EMAIL=omrajpure3@gmail.com` in `.env.example` / Vercel environment variables):
-1. In Supabase Dashboard → **Authentication → Users**, create/verify the owner user (`omrajpure3@gmail.com`).
-2. Run `supabase/seed.sql` (which automatically links `omrajpure3@gmail.com` to `public.admin_profiles` with `role = 'owner'`), or insert manually in SQL Editor:
+Admin credentials are never hardcoded in source code. Set `ADMIN_OWNER_EMAIL` in `.env.local` (and Vercel Environment Variables) to your owner email:
+1. In Supabase Dashboard → **Authentication → Users**, create/verify your owner user.
+2. Copy that user's UUID and insert into `public.admin_profiles` (or sign in once via `/om-admin/login` with your verified `ADMIN_OWNER_EMAIL`, which auto-provisions your `owner` profile):
 
 ```sql
 insert into public.admin_profiles (user_id, role)
-select id, 'owner' from auth.users where lower(email) = 'omrajpure3@gmail.com'
+values ('<YOUR-AUTH-USER-UUID>', 'owner')
 on conflict (user_id) do update set role = 'owner';
 ```
 
