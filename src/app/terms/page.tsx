@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { FinalCtaBanner } from "@/components/FinalCtaBanner";
 import { Footer } from "@/components/Footer";
 import { Navbar } from "@/components/Navbar";
+import { SectionEyebrow } from "@/components/ui/SectionEyebrow";
 import { getCategories, getSiteSettings } from "@/lib/data";
 import { getSiteUrl } from "@/lib/supabase/config";
 
@@ -8,7 +11,7 @@ export const revalidate = 60;
 
 export const metadata: Metadata = {
   title: "Terms of Use",
-  description: "Terms of Use for Promptly (OS7 × promptly).",
+  description: "Terms of Use for Promptly (OS7 × Promptly).",
   alternates: { canonical: `${getSiteUrl()}/terms` }
 };
 
@@ -19,21 +22,47 @@ export default async function TermsPage() {
   ]);
 
   return (
-    <div className="min-h-screen bg-[#202020] text-[#F4F4F4]">
-      <Navbar instagramUrl={settings.instagram_url} />
-      <main className="mx-auto max-w-[820px] space-y-6 px-4 py-10 sm:px-6">
-        <div className="font-mono text-[10.5px] uppercase tracking-[0.1em] text-[#C65D25]">
-          Legal · Terms of Use
+    <div className="flex min-h-screen flex-col bg-[#FAF8F5] text-[#202020]">
+      <Navbar instagramUrl={settings.instagram_url} categories={categories} />
+
+      <main id="main-content" className="flex-1">
+        <div className="mx-auto max-w-[900px] space-y-8 px-5 py-10 sm:px-8 lg:px-14 lg:py-12">
+          <nav
+            aria-label="Breadcrumb"
+            className="flex items-center gap-1.5 font-mono text-[11px] text-[#716A63]"
+          >
+            <Link href="/" className="hover:text-[#202020]">
+              Home
+            </Link>
+            <span>/</span>
+            <span className="font-semibold text-[#A94B1C]">Terms of Use</span>
+          </nav>
+
+          <header className="space-y-3 border-b border-[#E8E3DD] pb-6">
+            <SectionEyebrow label="Legal" />
+            <h1 className="font-hero text-[clamp(2rem,4vw,3rem)] font-black italic leading-[1.08] tracking-[-0.015em] text-[#202020]">
+              Terms of <span className="text-[#C65D25]">Use.</span>
+            </h1>
+          </header>
+
+          <article className="editorial-card space-y-5 p-6 sm:p-8">
+            <p className="whitespace-pre-line text-[15px] leading-[1.75] text-[#202020]">
+              {settings.terms_content}
+            </p>
+            <div className="flex flex-wrap items-center gap-4 border-t border-[#E8E3DD] pt-4 text-xs font-semibold text-[#716A63]">
+              <Link href="/privacy" className="text-[#A94B1C] hover:underline">
+                Read Privacy Policy →
+              </Link>
+              <Link href="/explore" className="hover:text-[#202020]">
+                Explore Prompts
+              </Link>
+            </div>
+          </article>
         </div>
-        <h1 className="font-display text-[28px] font-semibold sm:text-[34px]">
-          Terms of Use
-        </h1>
-        <div className="archival-card space-y-4 p-5 sm:p-7">
-          <p className="whitespace-pre-line text-[14.5px] leading-[1.7] text-[#A5A5A5]">
-            {settings.terms_content}
-          </p>
-        </div>
+
+        <FinalCtaBanner topFillColor="#FAF8F5" />
       </main>
+
       <Footer settings={settings} categories={categories} />
     </div>
   );

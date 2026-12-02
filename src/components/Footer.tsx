@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { ArrowUpRight, ExternalLink, Mail } from "lucide-react";
+import { PromptlyBrandLockup } from "@/components/brand/PromptlyLogo";
 import type { Category, SiteSettings } from "@/types/database";
 
 interface FooterProps {
@@ -8,116 +10,199 @@ interface FooterProps {
 
 export function Footer({ settings, categories = [] }: FooterProps) {
   return (
-    <footer className="mt-12 border-t border-[#414141] bg-[#202020] py-10">
-      <div className="mx-auto max-w-[1200px] space-y-8 px-4 sm:px-5 lg:px-8">
-        <div className="grid grid-cols-1 gap-8 md:grid-cols-12">
-          <div className="space-y-2.5 md:col-span-5">
-            <div className="flex items-center gap-1.5">
-              <span className="text-xs font-bold tracking-[0.09em] text-[#C65D25]">
-                OS7
-              </span>
-              <span className="text-xs text-[#A5A5A5]">×</span>
-              <span className="font-display text-base font-semibold text-[#F4F4F4]">
-                promptly
-              </span>
-            </div>
-            <p className="max-w-[340px] text-[13px] leading-relaxed text-[#A5A5A5]">
-              {settings.tagline}. An independent AI photography and video prompt
-              publication by OS7.
+    <footer className="bg-[#202020] text-[#FAF8F5]">
+      <div className="mx-auto max-w-[1360px] px-5 pb-10 pt-14 sm:px-8 lg:px-14 lg:pt-16">
+        <div className="grid grid-cols-1 gap-10 border-b border-white/10 pb-12 sm:grid-cols-2 lg:grid-cols-12">
+          {/* Column 1: OS7 × Promptly Brand Identity */}
+          <div className="lg:col-span-4">
+            <Link
+              href="/"
+              aria-label="OS7 × Promptly — Home"
+              className="inline-block"
+            >
+              <PromptlyBrandLockup variant="dark" showOs7Prefix />
+            </Link>
+
+            <p className="mt-4 max-w-sm text-sm leading-relaxed text-white/75">
+              A curated AI photography and image-to-video prompt discovery
+              platform developed by OS7. Crafted for creators seeking natural
+              lighting, realistic detail, and copy-ready direction.
             </p>
+
+            <p className="mt-3 font-mono text-[11px] uppercase tracking-[0.14em] text-[#E9A66B]">
+              {settings.tagline}
+            </p>
+
+            <div className="mt-6 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+              <div className="flex items-center justify-between gap-2">
+                <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[#E9A66B]">
+                  Part of the OS7 Ecosystem
+                </p>
+                <a
+                  href="https://www.os7.in"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 font-mono text-[10.5px] font-semibold text-white/80 transition hover:text-[#E9A66B]"
+                >
+                  <span>os7.in</span>
+                  <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                </a>
+              </div>
+              <p className="mt-2 text-xs leading-relaxed text-white/65">
+                Designed and engineered by OS7 Technology Studio — building
+                thoughtful digital products, software, and AI workflows.
+              </p>
+            </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-6 text-[13px] sm:grid-cols-3 md:col-span-7">
-            <div className="space-y-2">
-              <div className="font-mono text-[10px] uppercase tracking-[0.09em] text-[#A5A5A5]">
-                Explore
-              </div>
-              <ul className="space-y-1.5 text-[#A5A5A5]">
-                <li>
-                  <Link href="/explore" className="hover:text-[#F4F4F4]">
-                    All Prompts
-                  </Link>
-                </li>
-                <li>
+          {/* Column 2: Discover */}
+          <div className="lg:col-span-2">
+            <h2 className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-white/55">
+              Discover
+            </h2>
+            <ul className="mt-4 space-y-2.5 text-sm">
+              <li>
+                <Link href="/explore" className="text-white/80 transition hover:text-[#E9A66B]">
+                  All Prompts
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/explore?media=photo"
+                  className="text-white/80 transition hover:text-[#E9A66B]"
+                >
+                  Images
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/explore?media=video"
+                  className="text-white/80 transition hover:text-[#E9A66B]"
+                >
+                  Videos
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/categories"
+                  className="text-white/80 transition hover:text-[#E9A66B]"
+                >
+                  All Categories
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/saved"
+                  className="text-white/80 transition hover:text-[#E9A66B]"
+                >
+                  Saved Prompts
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/explore?sort=most_copied"
+                  className="inline-flex items-center gap-1 font-semibold text-[#E9A66B] transition hover:text-white"
+                >
+                  <span>Most Copied</span>
+                  <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </Link>
+              </li>
+            </ul>
+          </div>
+
+          {/* Column 3: Categories */}
+          <div className="lg:col-span-3">
+            <h2 className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-white/55">
+              Prompt Categories
+            </h2>
+            <ul className="mt-4 grid grid-cols-1 gap-x-4 gap-y-2.5 text-sm sm:grid-cols-2 lg:grid-cols-1">
+              {categories.map((cat) => (
+                <li key={cat.id}>
                   <Link
-                    href="/explore?media=photo"
-                    className="hover:text-[#F4F4F4]"
+                    href={`/categories/${cat.slug}`}
+                    className="inline-flex items-center gap-2 text-white/80 transition hover:text-[#E9A66B]"
                   >
-                    Photo Prompts
+                    <span>{cat.name}</span>
+                    {typeof cat.prompt_count === "number" && (
+                      <span className="font-mono text-[11px] text-white/45">
+                        ({cat.prompt_count})
+                      </span>
+                    )}
                   </Link>
                 </li>
-                <li>
-                  <Link
-                    href="/explore?media=video"
-                    className="hover:text-[#F4F4F4]"
-                  >
-                    AI Video Prompts
-                  </Link>
-                </li>
+              ))}
+            </ul>
+          </div>
+
+          {/* Column 4: Publication & Connect */}
+          <div className="lg:col-span-3">
+            <h2 className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-white/55">
+              Publication
+            </h2>
+            <ul className="mt-4 space-y-2.5 text-sm text-white/80">
+              <li>
+                <Link href="/about" className="transition hover:text-[#E9A66B]">
+                  About Promptly
+                </Link>
+              </li>
+              <li>
+                <Link href="/contact" className="transition hover:text-[#E9A66B]">
+                  Request a Prompt / Contact
+                </Link>
+              </li>
+              <li>
+                <a
+                  href={settings.instagram_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 text-[#E9A66B] transition hover:text-white"
+                >
+                  <span>Instagram ({settings.instagram_handle})</span>
+                  <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </a>
+              </li>
+              {settings.contact_email && (
                 <li>
                   <a
-                    href={settings.instagram_url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-[#C65D25] hover:underline"
+                    href={`mailto:${settings.contact_email}`}
+                    className="inline-flex items-center gap-2 transition hover:text-[#E9A66B]"
                   >
-                    Instagram ↗
+                    <Mail className="h-3.5 w-3.5 text-[#E9A66B]" aria-hidden="true" />
+                    <span>{settings.contact_email}</span>
                   </a>
                 </li>
-              </ul>
-            </div>
-
-            <div className="space-y-2">
-              <div className="font-mono text-[10px] uppercase tracking-[0.09em] text-[#A5A5A5]">
-                Categories
-              </div>
-              <ul className="space-y-1.5 text-[#A5A5A5]">
-                {categories.slice(0, 5).map((cat) => (
-                  <li key={cat.id}>
-                    <Link
-                      href={`/categories/${cat.slug}`}
-                      className="hover:text-[#F4F4F4]"
-                    >
-                      {cat.name}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <div className="space-y-2">
-              <div className="font-mono text-[10px] uppercase tracking-[0.09em] text-[#A5A5A5]">
-                Publication
-              </div>
-              <ul className="space-y-1.5 text-[#A5A5A5]">
-                <li>
-                  <Link href="/about" className="hover:text-[#F4F4F4]">
-                    About
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/contact" className="hover:text-[#F4F4F4]">
-                    Contact
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/privacy" className="hover:text-[#F4F4F4]">
-                    Privacy Policy
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/terms" className="hover:text-[#F4F4F4]">
-                    Terms of Use
-                  </Link>
-                </li>
-              </ul>
-            </div>
+              )}
+              <li>
+                <a
+                  href="https://www.os7.in"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 transition hover:text-[#E9A66B]"
+                >
+                  <span>OS7 Technology Studio</span>
+                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                </a>
+              </li>
+            </ul>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#414141]/70 pt-5 font-mono text-[11px] text-[#A5A5A5]">
-          <span>© 2026 {settings.brand_lockup} · promptly.os7.in</span>
-          <span>All rights reserved.</span>
+        <div className="flex flex-col items-start justify-between gap-4 pt-7 text-xs text-white/60 md:flex-row md:items-center">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+            <span>© 2026 OS7 × Promptly · promptly.os7.in</span>
+            <Link href="/privacy" className="transition hover:text-white">
+              Privacy Policy
+            </Link>
+            <Link href="/terms" className="transition hover:text-white">
+              Terms of Use
+            </Link>
+            <Link href="/om-admin/login" className="transition hover:text-[#E9A66B]">
+              Admin CMS
+            </Link>
+          </div>
+          <span className="font-mono text-[11px] text-white/50">
+            Crafted by OS7 · Building the Digital Future.
+          </span>
         </div>
       </div>
     </footer>

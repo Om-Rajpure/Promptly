@@ -1,10 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Copy, Share2 } from "lucide-react";
+import { Bookmark, Check, Copy, Share2 } from "lucide-react";
+import { useSavedSlugs } from "@/lib/saved-prompts";
 
 interface CopyPromptPanelProps {
   promptId: string;
+  slug: string;
   title: string;
   promptContent: string;
   initialCopies?: number;
@@ -13,6 +15,7 @@ interface CopyPromptPanelProps {
 
 export function CopyPromptPanel({
   promptId,
+  slug,
   title,
   promptContent,
   initialCopies = 0,
@@ -21,6 +24,11 @@ export function CopyPromptPanel({
   const [copied, setCopied] = useState(false);
   const [shared, setShared] = useState(false);
   const [copies, setCopies] = useState(initialCopies);
+  const { isSaved, toggle, hydrated } = useSavedSlugs();
+  const saved = hydrated && isSaved(slug);
+
+  const wordCount = promptContent.trim().split(/\s+/).filter(Boolean).length;
+  const charCount = promptContent.length;
 
   async function trackEvent(eventType: "copy" | "share") {
     try {
@@ -65,7 +73,7 @@ export function CopyPromptPanel({
       setCopied(true);
       setCopies((c) => c + 1);
       void trackEvent("copy");
-      setTimeout(() => setCopied(false), 2400);
+      setTimeout(() => setCopied(false), 2600);
     }
   }
 
@@ -94,49 +102,83 @@ export function CopyPromptPanel({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col gap-2 sm:flex-row">
+      {/* Primary Action Bar */}
+      <div className="flex flex-col gap-2.5 sm:flex-row">
         <button
           type="button"
           onClick={handleCopy}
           aria-live="polite"
-          className={`flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-[2px] px-5 text-[14px] font-semibold transition-colors ${
+          className={`flex min-h-[50px] flex-1 items-center justify-center gap-2 rounded-[10px] px-6 text-[14.5px] font-bold transition active:scale-[0.98] ${
             copied
-              ? "bg-[#3E8E63] text-[#F4F4F4]"
-              : "bg-[#C65D25] text-[#F4F4F4] hover:bg-[#D86E34]"
+              ? "bg-[#2E7D5B] text-white shadow-[0_8px_20px_rgba(46,125,91,0.24)]"
+              : "bg-[#B24C18] text-white shadow-[0_10px_24px_rgba(198,93,37,0.26)] hover:bg-[#A94B1C]"
           }`}
         >
           {copied ? (
             <>
-              <Check className="h-4 w-4" />
-              <span>Prompt Copied</span>
+              <Check className="h-4 w-4" aria-hidden="true" />
+              <span>Prompt Copied to Clipboard</span>
             </>
           ) : (
             <>
-              <Copy className="h-4 w-4" />
-              <span>Copy Prompt</span>
+              <Copy className="h-4 w-4" aria-hidden="true" />
+              <span>Copy Complete Prompt</span>
             </>
           )}
         </button>
 
-        <button
-          type="button"
-          onClick={handleShare}
-          className="flex min-h-[48px] items-center justify-center gap-2 rounded-[2px] border border-[#414141] bg-[#2B2B2B] px-4 text-[13px] font-medium text-[#F4F4F4] transition-colors hover:border-[#5C5C5C]"
-        >
-          <Share2 className="h-4 w-4 text-[#A5A5A5]" />
-          <span>{shared ? "Link Copied" : "Share"}</span>
-        </button>
+        <div className="flex gap-2.5">
+          <button
+            type="button"
+            onClick={() => toggle(slug)}
+            aria-pressed={saved}
+            className={`flex min-h-[50px] flex-1 items-center justify-center gap-2 rounded-[10px] border px-4 text-[13.5px] font-semibold transition sm:flex-initial ${
+              saved
+                ? "border-[#C65D25] bg-[#C65D25]/10 text-[#A94B1C]"
+                : "border-[#E8E3DD] bg-white text-[#202020] hover:border-[#C65D25]/45"
+            }`}
+          >
+            <Bookmark
+              className={`h-4 w-4 ${saved ? "fill-current" : ""}`}
+              aria-hidden="true"
+            />
+            <span>{saved ? "Saved" : "Save"}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleShare}
+            className="flex min-h-[50px] flex-1 items-center justify-center gap-2 rounded-[10px] border border-[#E8E3DD] bg-white px-4 text-[13.5px] font-semibold text-[#202020] transition hover:border-[#C65D25]/45 sm:flex-initial"
+          >
+            <Share2 className="h-4 w-4 text-[#716A63]" aria-hidden="true" />
+            <span>{shared ? "Link Copied" : "Share"}</span>
+          </button>
+        </div>
       </div>
 
       {/* Spec Sheet Full Prompt Container */}
-      <div className="archival-card has-fold overflow-hidden">
-        <div className="flex items-center justify-between border-b border-[#414141] px-4 py-2.5 font-mono text-[10.5px] uppercase tracking-[0.08em] text-[#A5A5A5]">
-          <span>Spec Sheet // Full Prompt</span>
-          <span className="tabular-nums">{copies} copies</span>
+      <div className="overflow-hidden rounded-[16px] border border-[#E8E3DD] bg-white shadow-[0_8px_26px_rgba(32,32,32,0.04)]">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E8E3DD] bg-[#F1ECE5] px-4 py-3 font-mono text-[11px] uppercase tracking-[0.08em] text-[#716A63]">
+          <div className="flex items-center gap-2">
+            <span className="h-2 w-2 rounded-full bg-[#C65D25]" aria-hidden="true" />
+            <span className="font-semibold text-[#202020]">
+              Prompt Specification
+            </span>
+          </div>
+          <div className="flex items-center gap-3 tabular-nums">
+            <span>{wordCount} words</span>
+            <span aria-hidden="true">·</span>
+            <span>{charCount} chars</span>
+            <span aria-hidden="true">·</span>
+            <span className="font-semibold text-[#A94B1C]">{copies} copies</span>
+          </div>
         </div>
-        <pre className="select-all whitespace-pre-wrap break-words p-4 font-mono text-[13px] leading-[1.7] text-[#F4F4F4] sm:text-[13.5px]">
-          {promptContent}
-        </pre>
+
+        <div className="bg-[#FAF8F5]/60 p-4 sm:p-5">
+          <pre className="select-all whitespace-pre-wrap break-words font-mono text-[13px] leading-[1.75] text-[#202020] sm:text-[13.5px]">
+            {promptContent}
+          </pre>
+        </div>
       </div>
     </div>
   );

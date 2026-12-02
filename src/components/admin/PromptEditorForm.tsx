@@ -247,7 +247,7 @@ export function PromptEditorForm({
       );
       setSaving(false);
       if (!isEditing && json.prompt?.id) {
-        router.push(`/admin/prompts/${json.prompt.id}`);
+        router.push(`/om-admin/prompts/${json.prompt.id}`);
       } else {
         router.refresh();
       }
@@ -354,10 +354,15 @@ export function PromptEditorForm({
                 <select
                   value={mediaType}
                   onChange={(e) => setMediaType(e.target.value as MediaType)}
-                  className="min-h-[42px] w-full rounded-[2px] border border-[#414141] bg-[#202020] px-3 text-xs text-[#F4F4F4] outline-none focus:border-[#C65D25]"
+                  style={{ colorScheme: "dark" }}
+                  className="min-h-[42px] w-full rounded-[6px] border border-[#414141] bg-[#202020] px-3 text-xs text-[#F4F4F4] outline-none focus:border-[#C65D25]"
                 >
-                  <option value="photo">Photo</option>
-                  <option value="video">Video</option>
+                  <option value="photo" className="bg-[#202020] text-[#F4F4F4]">
+                    Photo
+                  </option>
+                  <option value="video" className="bg-[#202020] text-[#F4F4F4]">
+                    Video
+                  </option>
                 </select>
               </div>
 
@@ -375,13 +380,24 @@ export function PromptEditorForm({
                 <select
                   value={categoryId}
                   onChange={(e) => setCategoryId(e.target.value)}
-                  className="min-h-[42px] w-full rounded-[2px] border border-[#414141] bg-[#202020] px-3 text-xs text-[#F4F4F4] outline-none focus:border-[#C65D25]"
+                  style={{ colorScheme: "dark" }}
+                  className="min-h-[42px] w-full rounded-[6px] border border-[#414141] bg-[#202020] px-3 text-xs text-[#F4F4F4] outline-none focus:border-[#C65D25]"
                 >
-                  {categories.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
+                  {categories.length === 0 ? (
+                    <option value="" className="bg-[#202020] text-[#A5A5A5]">
+                      No categories loaded (check DB grants / seed)
                     </option>
-                  ))}
+                  ) : (
+                    categories.map((c) => (
+                      <option
+                        key={c.id}
+                        value={c.id}
+                        className="bg-[#202020] text-[#F4F4F4]"
+                      >
+                        {c.name}
+                      </option>
+                    ))
+                  )}
                 </select>
               </div>
 
@@ -392,10 +408,15 @@ export function PromptEditorForm({
                 <select
                   value={aspectRatio}
                   onChange={(e) => setAspectRatio(e.target.value)}
-                  className="min-h-[42px] w-full rounded-[2px] border border-[#414141] bg-[#202020] px-3 text-xs text-[#F4F4F4] outline-none focus:border-[#C65D25]"
+                  style={{ colorScheme: "dark" }}
+                  className="min-h-[42px] w-full rounded-[6px] border border-[#414141] bg-[#202020] px-3 text-xs text-[#F4F4F4] outline-none focus:border-[#C65D25]"
                 >
                   {ASPECT_OPTIONS.map((a) => (
-                    <option key={a} value={a}>
+                    <option
+                      key={a}
+                      value={a}
+                      className="bg-[#202020] text-[#F4F4F4]"
+                    >
                       {a}
                     </option>
                   ))}

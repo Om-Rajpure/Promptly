@@ -209,3 +209,10 @@ values (
   'All prompts published on Promptly are provided for creative exploration. Generated outputs depend on your chosen AI model and reference image. Please review your AI provider terms before commercial use.'
 )
 on conflict (id) do nothing;
+
+-- Auto-link owner admin profile if omrajpure3@gmail.com exists in auth.users
+insert into public.admin_profiles (user_id, role)
+select id, 'owner'
+from auth.users
+where lower(email) = 'omrajpure3@gmail.com'
+on conflict (user_id) do update set role = 'owner';

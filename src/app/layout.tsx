@@ -1,39 +1,31 @@
 import type { Metadata, Viewport } from "next";
 import {
-  DM_Sans,
-  Instrument_Serif,
   JetBrains_Mono,
-  Space_Grotesk
+  Manrope,
+  Playfair_Display
 } from "next/font/google";
 import { getSiteUrl } from "@/lib/supabase/config";
 import "./globals.css";
 
-const spaceGrotesk = Space_Grotesk({
+const manrope = Manrope({
   subsets: ["latin"],
-  weight: ["500", "600", "700"],
-  variable: "--font-display",
+  weight: ["400", "500", "600", "700", "800"],
+  variable: "--font-manrope",
   display: "swap"
 });
 
-const dmSans = DM_Sans({
+const playfairDisplay = Playfair_Display({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-sans",
-  display: "swap"
-});
-
-const instrumentSerif = Instrument_Serif({
-  subsets: ["latin"],
-  weight: ["400"],
+  weight: ["900"],
   style: ["italic"],
-  variable: "--font-serif",
+  variable: "--font-hero-serif",
   display: "swap"
 });
 
 const jetbrainsMono = JetBrains_Mono({
   subsets: ["latin"],
   weight: ["400", "500", "600"],
-  variable: "--font-mono",
+  variable: "--font-jetbrains-mono",
   display: "swap"
 });
 
@@ -42,40 +34,64 @@ const siteUrl = getSiteUrl();
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#202020"
+  themeColor: "#FAF8F5"
 };
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "Promptly — AI Creative Prompt Library | OS7",
+    default: "Promptly — Curated AI Photo & Video Prompt Library | OS7 × Promptly",
     template: "%s | Promptly by OS7"
   },
   description:
-    "Discover curated AI photography and video prompts. Explore creative styles, copy prompts in one tap, and transform your visual stories with ChatGPT and Gemini.",
+    "Discover curated AI photography and video prompts crafted for ChatGPT, Gemini, and visual creation tools. Search styles, inspect visual previews, and copy complete prompts in one tap.",
   applicationName: "Promptly",
-  authors: [{ name: "OS7" }],
+  authors: [{ name: "OS7", url: "https://www.os7.in" }],
+  creator: "OS7 Technology Studio",
+  publisher: "OS7",
   alternates: {
     canonical: siteUrl
+  },
+  icons: {
+    icon: [
+      { url: "/brand-assets/promptly-favicon.svg", type: "image/svg+xml" },
+      { url: "/icon.svg", type: "image/svg+xml" }
+    ],
+    apple: "/brand-assets/promptly-app-icon.svg"
   },
   openGraph: {
     type: "website",
     locale: "en_US",
     url: siteUrl,
-    siteName: "OS7 × promptly",
-    title: "Promptly — AI Creative Prompt Library | OS7",
+    siteName: "OS7 × Promptly",
+    title: "Promptly — Curated AI Photo & Video Prompt Library | OS7",
     description:
-      "Discover curated AI photography and video prompts. Explore ideas, copy prompts, and transform your visual stories."
+      "Discover curated AI photography and video prompts. Explore visual references, copy ready-to-use prompts in one tap, and elevate your creative output.",
+    images: [
+      {
+        url: "/demo/cinematic-night-portrait.jpg",
+        width: 1200,
+        height: 1500,
+        alt: "OS7 × Promptly — AI Creative Prompt Discovery Platform"
+      }
+    ]
   },
   twitter: {
     card: "summary_large_image",
-    title: "Promptly — AI Creative Prompt Library",
+    title: "Promptly — Curated AI Photo & Video Prompt Library | OS7",
     description:
-      "Curated AI photography and video prompts by OS7. Ready to copy for ChatGPT and Gemini."
+      "Curated AI photography and video prompts by OS7. Ready to copy for ChatGPT and Gemini.",
+    images: ["/demo/cinematic-night-portrait.jpg"]
   },
   robots: {
     index: true,
-    follow: true
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1
+    }
   }
 };
 
@@ -90,12 +106,19 @@ export default function RootLayout({
       {
         "@type": "Organization",
         name: "OS7",
-        url: siteUrl
+        url: "https://www.os7.in",
+        sameAs: ["https://www.instagram.com/os7.in/"]
       },
       {
         "@type": "WebSite",
-        name: "Promptly — OS7 × promptly",
+        name: "OS7 × Promptly",
+        alternateName: "Promptly",
         url: siteUrl,
+        publisher: {
+          "@type": "Organization",
+          name: "OS7",
+          url: "https://www.os7.in"
+        },
         potentialAction: {
           "@type": "SearchAction",
           target: `${siteUrl}/explore?q={search_term_string}`,
@@ -108,9 +131,9 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${spaceGrotesk.variable} ${dmSans.variable} ${instrumentSerif.variable} ${jetbrainsMono.variable}`}
+      className={`${manrope.variable} ${playfairDisplay.variable} ${jetbrainsMono.variable}`}
     >
-      <body className="min-h-screen bg-[#202020] font-sans text-[#F4F4F4] paper-surface-grain">
+      <body className="flex min-h-screen flex-col bg-[#FAF8F5] font-sans text-[#202020] antialiased">
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(orgSchema) }}

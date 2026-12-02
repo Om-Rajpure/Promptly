@@ -6,6 +6,9 @@ export async function getAdminOverviewStats() {
   const client = createSupabaseAdminClient();
   if (!client) {
     return {
+      schemaReady: false,
+      schemaErrorCode: "unconfigured",
+      schemaErrorMessage: "Supabase service role key is not configured.",
       totalPrompts: 0,
       publishedPrompts: 0,
       draftPrompts: 0,
@@ -19,7 +22,7 @@ export async function getAdminOverviewStats() {
     };
   }
 
-  const [{ data: prompts }, { data: analytics }] = await Promise.all([
+  const [{ data: prompts, error: promptsError }, { data: analytics }] = await Promise.all([
     client
       .from("prompts")
       .select("*, category:categories(id, name, slug)")
@@ -28,6 +31,10 @@ export async function getAdminOverviewStats() {
       .from("prompt_analytics")
       .select("prompt_id, event_type")
   ]);
+
+  const schemaReady = !promptsError;
+  const schemaErrorCode = promptsError?.code ?? "";
+  const schemaErrorMessage = promptsError?.message ?? "";
 
   const allPrompts = (prompts ?? []) as unknown as PromptWithCategory[];
   const viewMap = new Map<string, number>();
@@ -56,6 +63,9 @@ export async function getAdminOverviewStats() {
     .slice(0, 6);
 
   return {
+    schemaReady,
+    schemaErrorCode,
+    schemaErrorMessage,
     totalPrompts: allPrompts.length,
     publishedPrompts: allPrompts.filter((p) => p.status === "published").length,
     draftPrompts: allPrompts.filter((p) => p.status === "draft").length,

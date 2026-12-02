@@ -11,7 +11,7 @@ export default async function AdminOverviewPage() {
     <div className="mx-auto max-w-[1160px] space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="font-display text-2xl font-semibold text-[#F4F4F4]">
+          <h1 className="font-sans text-2xl font-bold text-[#F4F4F4]">
             Overview
           </h1>
           <p className="text-xs text-[#A5A5A5]">
@@ -19,12 +19,38 @@ export default async function AdminOverviewPage() {
           </p>
         </div>
         <Link
-          href="/admin/prompts/new"
-          className="flex min-h-[42px] items-center rounded-[2px] bg-[#C65D25] px-4 text-xs font-semibold text-[#F4F4F4] hover:bg-[#D86E34]"
+          href="/om-admin/prompts/new"
+          className="flex min-h-[42px] items-center rounded-[8px] bg-[#C65D25] px-4 text-xs font-semibold text-[#F4F4F4] transition hover:bg-[#D86E34]"
         >
           + Add New Prompt
         </Link>
       </div>
+
+      {!stats.schemaReady && (
+        <div className="rounded-[10px] border border-[#C65D25]/60 bg-[#C65D25]/10 p-4 text-xs leading-relaxed text-[#F4F4F4]">
+          <p className="font-semibold text-[#E9A66B]">
+            {stats.schemaErrorCode === "42501"
+              ? "Supabase table grants missing (Error 42501: permission denied)"
+              : "Supabase database tables are not initialized yet"}
+          </p>
+          <p className="mt-1 text-[#A5A5A5]">
+            {stats.schemaErrorCode === "42501" ? (
+              <>
+                Your tables exist, but PostgreSQL role grants need to be applied. Run{" "}
+                <code className="text-[#F4F4F4]">supabase/migrations/003_fix_grants.sql</code>{" "}
+                in your Supabase SQL Editor, then refresh this page.
+              </>
+            ) : (
+              <>
+                Open your Supabase SQL Editor and execute{" "}
+                <code className="text-[#F4F4F4]">supabase/migrations/001_initial_schema.sql</code>,{" "}
+                <code className="text-[#F4F4F4]">supabase/migrations/002_rls_and_storage.sql</code>, and{" "}
+                <code className="text-[#F4F4F4]">supabase/seed.sql</code> in order to enable full CMS storage and analytics.
+              </>
+            )}
+          </p>
+        </div>
+      )}
 
       {/* KPI Grid */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -70,7 +96,7 @@ export default async function AdminOverviewPage() {
               Recent Activity
             </h2>
             <Link
-              href="/admin/prompts"
+              href="/om-admin/prompts"
               className="text-xs text-[#C65D25] hover:underline"
             >
               Manage All →
@@ -103,7 +129,7 @@ export default async function AdminOverviewPage() {
                     </div>
                   </div>
                   <Link
-                    href={`/admin/prompts/${p.id}`}
+                    href={`/om-admin/prompts/${p.id}`}
                     className="shrink-0 text-[#C65D25] hover:underline"
                   >
                     Edit
@@ -125,7 +151,7 @@ export default async function AdminOverviewPage() {
               Most Copied Prompts
             </h2>
             <Link
-              href="/admin/analytics"
+              href="/om-admin/analytics"
               className="text-xs text-[#C65D25] hover:underline"
             >
               Full Analytics →

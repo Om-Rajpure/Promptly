@@ -1,7 +1,28 @@
 -- ==============================================================================
 -- OS7 x promptly — 002_rls_and_storage.sql
--- Row Level Security policies and Storage bucket configuration
+-- Schema/table role grants, Row Level Security policies, and Storage buckets
 -- ==============================================================================
+
+-- Schema & Table Role Grants (required alongside RLS in Supabase PostgreSQL)
+grant usage on schema public to anon, authenticated, service_role;
+
+grant select on public.categories to anon, authenticated;
+grant insert, update, delete on public.categories to authenticated;
+
+grant select on public.prompts to anon, authenticated;
+grant insert, update, delete on public.prompts to authenticated;
+
+grant select, insert, update, delete on public.media_assets to authenticated;
+grant select, delete on public.prompt_analytics to authenticated;
+grant select on public.admin_profiles to authenticated;
+
+grant select on public.site_settings to anon, authenticated;
+grant insert, update, delete on public.site_settings to authenticated;
+
+grant select, delete on public.contact_messages to authenticated;
+
+grant all privileges on all tables in schema public to service_role;
+grant all privileges on all sequences in schema public to anon, authenticated, service_role;
 
 create or replace function public.is_admin()
 returns boolean
@@ -157,3 +178,7 @@ create policy "Admins delete prompt storage"
     bucket_id in ('prompt-media', 'prompt-posters', 'category-thumbs')
     and public.is_admin()
   );
+
+grant execute on function public.is_admin() to authenticated, service_role;
+grant execute on function public.get_platform_stats() to anon, authenticated, service_role;
+grant execute on function public.get_prompt_event_counts(uuid) to anon, authenticated, service_role;

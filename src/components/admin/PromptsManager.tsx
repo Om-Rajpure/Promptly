@@ -121,7 +121,7 @@ export function PromptsManager({
           </p>
         </div>
         <Link
-          href="/admin/prompts/new"
+          href="/om-admin/prompts/new"
           className="flex min-h-[42px] items-center rounded-[2px] bg-[#C65D25] px-4 text-xs font-semibold text-[#F4F4F4] hover:bg-[#D86E34]"
         >
           + Add New Prompt
@@ -148,11 +148,14 @@ export function PromptsManager({
         <select
           value={catFilter}
           onChange={(e) => setCatFilter(e.target.value)}
-          className="min-h-[40px] rounded-[2px] border border-[#414141] bg-[#2B2B2B] px-3 text-xs text-[#F4F4F4]"
+          style={{ colorScheme: "dark" }}
+          className="min-h-[40px] rounded-[6px] border border-[#414141] bg-[#2B2B2B] px-3 text-xs text-[#F4F4F4]"
         >
-          <option value="all">All Categories</option>
+          <option value="all" className="bg-[#202020] text-[#F4F4F4]">
+            All Categories
+          </option>
           {categories.map((c) => (
-            <option key={c.id} value={c.id}>
+            <option key={c.id} value={c.id} className="bg-[#202020] text-[#F4F4F4]">
               {c.name}
             </option>
           ))}
@@ -160,22 +163,40 @@ export function PromptsManager({
         <select
           value={mediaFilter}
           onChange={(e) => setMediaFilter(e.target.value)}
-          className="min-h-[40px] rounded-[2px] border border-[#414141] bg-[#2B2B2B] px-3 text-xs text-[#F4F4F4]"
+          style={{ colorScheme: "dark" }}
+          className="min-h-[40px] rounded-[6px] border border-[#414141] bg-[#2B2B2B] px-3 text-xs text-[#F4F4F4]"
         >
-          <option value="all">All Media Types</option>
-          <option value="photo">Photo</option>
-          <option value="video">Video</option>
+          <option value="all" className="bg-[#202020] text-[#F4F4F4]">
+            All Media Types
+          </option>
+          <option value="photo" className="bg-[#202020] text-[#F4F4F4]">
+            Photo
+          </option>
+          <option value="video" className="bg-[#202020] text-[#F4F4F4]">
+            Video
+          </option>
         </select>
         <select
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
-          className="min-h-[40px] rounded-[2px] border border-[#414141] bg-[#2B2B2B] px-3 text-xs text-[#F4F4F4]"
+          style={{ colorScheme: "dark" }}
+          className="min-h-[40px] rounded-[6px] border border-[#414141] bg-[#2B2B2B] px-3 text-xs text-[#F4F4F4]"
         >
-          <option value="all">All Statuses</option>
-          <option value="published">Published</option>
-          <option value="draft">Draft</option>
-          <option value="scheduled">Scheduled</option>
-          <option value="archived">Archived</option>
+          <option value="all" className="bg-[#202020] text-[#F4F4F4]">
+            All Statuses
+          </option>
+          <option value="published" className="bg-[#202020] text-[#F4F4F4]">
+            Published
+          </option>
+          <option value="draft" className="bg-[#202020] text-[#F4F4F4]">
+            Draft
+          </option>
+          <option value="scheduled" className="bg-[#202020] text-[#F4F4F4]">
+            Scheduled
+          </option>
+          <option value="archived" className="bg-[#202020] text-[#F4F4F4]">
+            Archived
+          </option>
         </select>
       </div>
 
@@ -214,7 +235,7 @@ export function PromptsManager({
 
               <div className="flex flex-wrap items-center gap-3 pt-1 text-xs">
                 <Link
-                  href={`/admin/prompts/${p.id}`}
+                  href={`/om-admin/prompts/${p.id}`}
                   className="inline-flex items-center gap-1 text-[#F4F4F4] hover:text-[#C65D25]"
                 >
                   <Edit className="h-3 w-3" /> Edit

@@ -6,8 +6,8 @@ export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   if (!isSupabaseConfigured()) {
-    if (pathname.startsWith("/admin") && pathname !== "/admin/login") {
-      return NextResponse.redirect(new URL("/admin/login", request.url));
+    if (pathname.startsWith("/om-admin") && pathname !== "/om-admin/login") {
+      return NextResponse.redirect(new URL("/om-admin/login", request.url));
     }
     return NextResponse.next();
   }
@@ -45,9 +45,9 @@ export async function middleware(request: NextRequest) {
     data: { user }
   } = await supabase.auth.getUser();
 
-  if (pathname.startsWith("/admin") && pathname !== "/admin/login") {
+  if (pathname.startsWith("/om-admin") && pathname !== "/om-admin/login") {
     if (!user) {
-      return NextResponse.redirect(new URL("/admin/login", request.url));
+      return NextResponse.redirect(new URL("/om-admin/login", request.url));
     }
   }
 
@@ -55,5 +55,5 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/admin/:path*"]
+  matcher: ["/om-admin/:path*"]
 };

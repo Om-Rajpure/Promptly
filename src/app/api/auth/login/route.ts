@@ -1,6 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
-import { checkLoginRateLimit, clearLoginRateLimit } from "@/lib/auth";
+import {
+  checkLoginRateLimit,
+  clearLoginRateLimit,
+  resolveAdminRole
+} from "@/lib/auth";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -65,15 +69,8 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  // Server-side role verification in admin_profiles
-  const { data: profile } = await supabase
-    .from("admin_profiles")
-    .select("role")
-    .eq("user_id", authData.user.id)
-    .in("role", ["owner", "admin"])
-    .maybeSingle();
-
-  if (!profile) {
+  const role = await resolveAdminRole(authData.user, supabase);
+  if (!role) {
     await supabase.auth.signOut();
     return NextResponse.json(
       { error: "Account is not authorized for administrator access." },
@@ -82,5 +79,5 @@ export async function POST(request: NextRequest) {
   }
 
   clearLoginRateLimit(ip);
-  return NextResponse.json({ ok: true, role: profile.role });
+  return NextResponse.json({ ok: true, role });
 }

@@ -19,13 +19,13 @@ function aspectClass(ratio: string, mediaType: MediaType): string {
     case "3:4":
       return "aspect-[3/4]";
     case "9:16":
-      return "aspect-[9/16] max-h-[580px] mx-auto";
+      return "aspect-[9/16] max-h-[600px] mx-auto";
     case "16:9":
       return "aspect-video";
     case "4:5":
     default:
       return mediaType === "video"
-        ? "aspect-[9/16] max-h-[580px] mx-auto"
+        ? "aspect-[9/16] max-h-[600px] mx-auto"
         : "aspect-[4/5]";
   }
 }
@@ -43,13 +43,10 @@ export function MediaViewer({
     thumbnailUrl || "/demo/cinematic-portrait-motion-poster.jpg";
 
   return (
-    <div className="archival-card p-2 sm:p-2.5">
-      <div className={`photo-mat relative w-full overflow-hidden ${ratioCls}`}>
-        <span className="crop-mark left-2 top-2 border-l border-t" />
-        <span className="crop-mark right-2 top-2 border-r border-t" />
-        <span className="crop-mark bottom-2 left-2 border-b border-l" />
-        <span className="crop-mark bottom-2 right-2 border-b border-r" />
-
+    <div className="overflow-hidden rounded-[20px] border border-[#E8E3DD] bg-white p-3 shadow-[0_14px_34px_rgba(32,32,32,0.06)]">
+      <div
+        className={`relative w-full overflow-hidden rounded-[14px] border border-[#E8E3DD] bg-[#F1ECE5] ${ratioCls}`}
+      >
         {mediaType === "video" && !videoFailed ? (
           <video
             controls
@@ -59,7 +56,7 @@ export function MediaViewer({
             preload="metadata"
             poster={poster}
             onError={() => setVideoFailed(true)}
-            className="h-full w-full bg-[#141414] object-cover"
+            className="h-full w-full bg-[#202020] object-cover"
             aria-label={`${title} AI video preview`}
           >
             <source src={mediaUrl} />
@@ -71,21 +68,23 @@ export function MediaViewer({
             alt={`${title} — AI ${mediaType} prompt preview`}
             fill
             priority
-            sizes="(max-width: 768px) 94vw, 460px"
+            sizes="(max-width: 768px) 94vw, 480px"
             className="object-cover"
           />
         )}
 
         {mediaType === "video" && videoFailed && (
-          <div className="absolute inset-x-3 bottom-3 border border-[#414141] bg-[#202020]/90 px-3 py-2 text-xs text-[#A5A5A5]">
+          <div className="absolute inset-x-3 bottom-3 rounded-[10px] border border-[#E8E3DD] bg-[#202020]/90 px-3 py-2 text-xs text-[#FAF8F5]">
             Video stream unavailable on this browser; showing high-resolution poster frame.
           </div>
         )}
       </div>
 
-      <div className="flex items-center justify-between px-0.5 pt-2 font-mono text-[10.5px] uppercase tracking-[0.07em] text-[#A5A5A5]">
-        <span>Aspect · {aspectRatio}</span>
-        <span>{mediaType === "video" ? "AI Video" : "AI Photo"}</span>
+      <div className="flex items-center justify-between px-1 pt-3 font-mono text-[11px] font-semibold uppercase tracking-[0.1em] text-[#716A63]">
+        <span>Aspect Ratio · {aspectRatio}</span>
+        <span className="text-[#A94B1C]">
+          {mediaType === "video" ? "Image-to-Video" : "AI Photography"}
+        </span>
       </div>
     </div>
   );

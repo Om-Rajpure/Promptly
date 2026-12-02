@@ -2,9 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CategoryStrip } from "@/components/CategoryStrip";
+import { FinalCtaBanner } from "@/components/FinalCtaBanner";
 import { Footer } from "@/components/Footer";
 import { Navbar } from "@/components/Navbar";
 import { PromptCard } from "@/components/PromptCard";
+import { SectionEyebrow } from "@/components/ui/SectionEyebrow";
 import {
   getCategories,
   getCategoryBySlug,
@@ -67,8 +69,8 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
       {
         "@type": "ListItem",
         position: 2,
-        name: "Explore",
-        item: `${siteUrl}/explore`
+        name: "Categories",
+        item: `${siteUrl}/categories`
       },
       {
         "@type": "ListItem",
@@ -80,71 +82,76 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
   };
 
   return (
-    <div className="min-h-screen bg-[#202020] text-[#F4F4F4]">
+    <div className="flex min-h-screen flex-col bg-[#FAF8F5] text-[#202020]">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
       />
-      <Navbar instagramUrl={settings.instagram_url} />
+      <Navbar instagramUrl={settings.instagram_url} categories={categories} />
 
-      <main className="mx-auto max-w-[1200px] space-y-6 px-3 py-6 sm:px-5 lg:px-8 lg:py-8">
-        <nav
-          aria-label="Breadcrumb"
-          className="flex items-center gap-1.5 font-mono text-[11px] text-[#A5A5A5]"
-        >
-          <Link href="/" className="hover:text-[#F4F4F4]">
-            Home
-          </Link>
-          <span>/</span>
-          <Link href="/explore" className="hover:text-[#F4F4F4]">
-            Explore
-          </Link>
-          <span>/</span>
-          <span className="text-[#C65D25]">{category.name}</span>
-        </nav>
-
-        <header className="space-y-2 border-b border-[#414141] pb-5">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h1 className="font-display text-[24px] font-semibold text-[#F4F4F4] sm:text-[32px]">
-              {category.name}
-            </h1>
-            <span className="font-mono text-xs text-[#A5A5A5]">
-              {promptsRes.total} {promptsRes.total === 1 ? "prompt" : "prompts"}
-            </span>
-          </div>
-          {category.description && (
-            <p className="max-w-[680px] text-[14px] leading-relaxed text-[#A5A5A5]">
-              {category.description}
-            </p>
-          )}
-        </header>
-
-        <CategoryStrip categories={categories} activeSlug={category.slug} />
-
-        {promptsRes.items.length > 0 ? (
-          <div className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-4 lg:gap-5">
-            {promptsRes.items.map((prompt, idx) => (
-              <PromptCard
-                key={prompt.id}
-                prompt={prompt}
-                plateNumber={`PL. ${String(idx + 1).padStart(2, "0")}`}
-                priority={idx < 4}
-              />
-            ))}
-          </div>
-        ) : (
-          <div className="archival-card space-y-2 p-8 text-center">
-            <p className="text-sm text-[#F4F4F4]">
-              No prompts published in {category.name} yet.
-            </p>
-            <Link
-              href="/explore"
-              className="inline-flex min-h-[44px] items-center text-xs font-semibold text-[#C65D25]"
-            >
-              Browse all prompts →
+      <main id="main-content" className="flex-1">
+        <div className="mx-auto max-w-[1360px] space-y-8 px-5 py-10 sm:px-8 lg:px-14 lg:py-12">
+          <nav
+            aria-label="Breadcrumb"
+            className="flex items-center gap-1.5 font-mono text-[11px] text-[#716A63]"
+          >
+            <Link href="/" className="hover:text-[#202020]">
+              Home
             </Link>
-          </div>
-        )}
+            <span>/</span>
+            <Link href="/categories" className="hover:text-[#202020]">
+              Categories
+            </Link>
+            <span>/</span>
+            <span className="font-semibold text-[#A94B1C]">{category.name}</span>
+          </nav>
+
+          <header className="flex flex-col items-start justify-between gap-4 border-b border-[#E8E3DD] pb-6 sm:flex-row sm:items-end">
+            <div className="space-y-2">
+              <SectionEyebrow label="Category Archive" />
+              <h1 className="font-hero text-[clamp(2rem,4vw,3.15rem)] font-black italic leading-[1.08] tracking-[-0.015em] text-[#202020]">
+                {category.name}
+              </h1>
+              {category.description && (
+                <p className="max-w-[660px] text-sm leading-relaxed text-[#716A63] sm:text-base">
+                  {category.description}
+                </p>
+              )}
+            </div>
+            <div className="rounded-[12px] border border-[#E8E3DD] bg-white px-4 py-2.5 font-mono text-xs font-semibold tabular-nums text-[#202020]">
+              {promptsRes.total} {promptsRes.total === 1 ? "prompt" : "prompts"}
+            </div>
+          </header>
+
+          <CategoryStrip categories={categories} activeSlug={category.slug} />
+
+          {promptsRes.items.length > 0 ? (
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+              {promptsRes.items.map((prompt, idx) => (
+                <PromptCard
+                  key={prompt.id}
+                  prompt={prompt}
+                  plateNumber={`PL. ${String(idx + 1).padStart(2, "0")}`}
+                  priority={idx < 4}
+                />
+              ))}
+            </div>
+          ) : (
+            <div className="rounded-[20px] border border-[#E8E3DD] bg-white p-10 text-center">
+              <p className="text-base font-bold text-[#202020]">
+                No prompts published in {category.name} yet.
+              </p>
+              <Link
+                href="/explore"
+                className="mt-4 inline-flex min-h-[44px] items-center rounded-[10px] bg-[#B24C18] px-5 text-sm font-semibold text-white hover:bg-[#A94B1C]"
+              >
+                Browse all prompts →
+              </Link>
+            </div>
+          )}
+        </div>
+
+        <FinalCtaBanner topFillColor="#FAF8F5" />
       </main>
 
       <Footer settings={settings} categories={categories} />
