@@ -15,7 +15,7 @@ export const MAX_VIDEO_BYTES = 50 * 1024 * 1024; // 50 MB
 
 export const uuidSchema = z.string().uuid("Invalid identifier");
 
-export const uploadKindSchema = z.enum(["photo", "video", "poster", "category"]);
+export const uploadKindSchema = z.enum(["photo", "poster", "category"]);
 
 export function slugify(input: string): string {
   return input

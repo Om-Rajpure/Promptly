@@ -35,10 +35,11 @@ export async function generateMetadata({
 
   const siteUrl = getSiteUrl();
   const canonical = prompt.canonical_url || `${siteUrl}/prompts/${prompt.slug}`;
+  const isVideoFile = /\.(mp4|webm)(\?.*)?$/i.test(prompt.media_url);
   const ogImg =
     prompt.og_image_url ||
     prompt.thumbnail_url ||
-    (prompt.media_type === "photo" ? prompt.media_url : undefined);
+    (!isVideoFile ? prompt.media_url : undefined);
 
   const title = prompt.seo_title || prompt.title;
   const description = prompt.seo_description || prompt.description;

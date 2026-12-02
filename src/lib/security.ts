@@ -293,3 +293,21 @@ export function sanitizeDisplayFilename(name: string): string {
   const cleaned = base.replace(/[^\w.\- ]+/g, "_").trim();
   return (cleaned || "upload").slice(0, 180);
 }
+
+/**
+ * Resolves a safe display image URL for both photo and video prompts,
+ * preferring thumbnail/image URLs and ignoring legacy .mp4/.webm stream URLs.
+ */
+export function getPromptPreviewImage(prompt: {
+  media_url: string;
+  thumbnail_url?: string | null;
+  og_image_url?: string | null;
+}): string {
+  const isVideoFile = /\.(mp4|webm)(\?.*)?$/i.test(prompt.media_url);
+  return (
+    prompt.thumbnail_url ||
+    (!isVideoFile ? prompt.media_url : null) ||
+    prompt.og_image_url ||
+    "/demo/cinematic-portrait-motion-poster.jpg"
+  );
+}

@@ -9,9 +9,7 @@ import {
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import {
   ALLOWED_IMAGE_MIMES,
-  ALLOWED_VIDEO_MIMES,
   MAX_IMAGE_BYTES,
-  MAX_VIDEO_BYTES,
   uploadKindSchema
 } from "@/lib/validation";
 
@@ -41,7 +39,10 @@ export async function POST(request: NextRequest) {
   const rawKind = (formData.get("kind") as string | null) || "photo";
   const parsedKind = uploadKindSchema.safeParse(rawKind);
   if (!parsedKind.success) {
-    return NextResponse.json({ error: "Invalid upload kind" }, { status: 400 });
+    return NextResponse.json(
+      { error: "Only image uploads (JPG, PNG, WebP, AVIF) are allowed." },
+      { status: 400 }
+    );
   }
 
   if (!(file instanceof File)) {
@@ -53,27 +54,20 @@ export async function POST(request: NextRequest) {
   }
 
   const kind = parsedKind.data;
-  const isVideo = kind === "video";
   const isPoster = kind === "poster";
   const isCategory = kind === "category";
 
-  const allowedMimes: readonly string[] = isVideo
-    ? ALLOWED_VIDEO_MIMES
-    : ALLOWED_IMAGE_MIMES;
-
+  const allowedMimes: readonly string[] = ALLOWED_IMAGE_MIMES;
   if (!allowedMimes.includes(file.type)) {
     return NextResponse.json(
-      { error: "Unsupported file type." },
+      { error: "Unsupported image format. Use JPG, PNG, WebP, or AVIF." },
       { status: 400 }
     );
   }
 
-  const maxSize = isVideo ? MAX_VIDEO_BYTES : MAX_IMAGE_BYTES;
-  if (file.size > maxSize) {
+  if (file.size > MAX_IMAGE_BYTES) {
     return NextResponse.json(
-      {
-        error: `File exceeds ${isVideo ? "50MB video" : "10MB image"} size limit.`
-      },
+      { error: "Image exceeds 10MB size limit." },
       { status: 400 }
     );
   }
@@ -82,7 +76,7 @@ export async function POST(request: NextRequest) {
   const verifiedExt = verifyFileMagicBytes(buffer, file.type);
   if (!verifiedExt) {
     return NextResponse.json(
-      { error: "File contents do not match the declared media format." },
+      { error: "File contents do not match the declared image format." },
       { status: 400 }
     );
   }
@@ -105,7 +99,7 @@ export async function POST(request: NextRequest) {
   if (uploadError) {
     console.error("Storage upload error:", uploadError.message);
     return NextResponse.json(
-      { error: "Failed to upload file to storage." },
+      { error: "Failed to upload image to storage." },
       { status: 500 }
     );
   }
@@ -114,7 +108,7 @@ export async function POST(request: NextRequest) {
     data: { publicUrl }
   } = client.storage.from(bucket).getPublicUrl(storagePath);
 
-  const assetType = isVideo ? "video" : isPoster ? "poster" : "photo";
+  const assetType = isPoster ? "poster" : "photo";
   const { data: asset } = await client
     .from("media_assets")
     .insert({

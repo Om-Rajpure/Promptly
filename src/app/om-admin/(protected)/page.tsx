@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { getAdminOverviewStats } from "@/lib/admin-data";
+import { getPromptPreviewImage } from "@/lib/security";
 
 export const dynamic = "force-dynamic";
 
@@ -112,7 +113,7 @@ export default async function AdminOverviewPage() {
                   <div className="flex min-w-0 items-center gap-3">
                     <div className="relative h-10 w-8 shrink-0 overflow-hidden border border-[#414141] bg-[#1A1A1A]">
                       <Image
-                        src={p.thumbnail_url || p.media_url}
+                        src={getPromptPreviewImage(p)}
                         alt={p.title}
                         fill
                         sizes="32px"

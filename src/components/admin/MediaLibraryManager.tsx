@@ -57,7 +57,7 @@ export function MediaLibraryManager({
             Media Library
           </h1>
           <p className="text-xs text-[#A5A5A5]">
-            Uploaded photos, videos, and posters stored in Supabase Storage.
+            Uploaded prompt preview images and category thumbnails stored in Supabase Storage.
           </p>
         </div>
         <input
@@ -77,7 +77,7 @@ export function MediaLibraryManager({
 
       {filtered.length === 0 ? (
         <div className="archival-card p-8 text-center text-xs text-[#A5A5A5]">
-          No uploaded media assets recorded yet. Upload photos or videos via Add New Prompt.
+          No uploaded media assets recorded yet. Upload preview images via Add New Prompt.
         </div>
       ) : (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">

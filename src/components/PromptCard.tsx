@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight, Bookmark, Check, Copy, Play } from "lucide-react";
 import { useSavedSlugs } from "@/lib/saved-prompts";
+import { getPromptPreviewImage } from "@/lib/security";
 import type { PromptWithCategory } from "@/types/database";
 
 interface PromptCardProps {
@@ -24,12 +25,7 @@ export function PromptCard({
   const { isSaved, toggle, hydrated } = useSavedSlugs();
   const saved = hydrated && isSaved(prompt.slug);
 
-  const previewImage =
-    prompt.media_type === "video"
-      ? prompt.thumbnail_url ||
-        prompt.og_image_url ||
-        "/demo/cinematic-portrait-motion-poster.jpg"
-      : prompt.thumbnail_url || prompt.media_url;
+  const previewImage = getPromptPreviewImage(prompt);
 
   const shortCategory = prompt.category.name.replace(" Photography", "");
   const primaryTool = prompt.ai_tools[0] || "ChatGPT";

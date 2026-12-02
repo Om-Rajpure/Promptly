@@ -28,6 +28,7 @@ import {
   getPublishedPrompts,
   getSiteSettings
 } from "@/lib/data";
+import { getPromptPreviewImage } from "@/lib/security";
 
 export const revalidate = 60;
 
@@ -182,7 +183,7 @@ export default async function HomePage() {
                       >
                         <div className="relative aspect-[4/5] w-full overflow-hidden rounded-[12px] border border-[#E8E3DD] bg-[#F1ECE5]">
                           <Image
-                            src={heroLead.thumbnail_url || heroLead.media_url}
+                            src={getPromptPreviewImage(heroLead)}
                             alt={`${heroLead.title} — Featured prompt visual`}
                             fill
                             priority
@@ -213,10 +214,7 @@ export default async function HomePage() {
                           >
                             <div className="relative aspect-[4/5] w-full overflow-hidden rounded-[10px] border border-[#E8E3DD] bg-[#F1ECE5]">
                               <Image
-                                src={
-                                  heroSecondary.thumbnail_url ||
-                                  heroSecondary.media_url
-                                }
+                                src={getPromptPreviewImage(heroSecondary)}
                                 alt={`${heroSecondary.title} — Prompt preview`}
                                 fill
                                 priority
@@ -644,7 +642,7 @@ export default async function HomePage() {
                     className="group relative aspect-[4/5] overflow-hidden rounded-[12px] border border-[#E8E3DD] bg-[#F1ECE5]"
                   >
                     <Image
-                      src={item.thumbnail_url || item.media_url}
+                      src={getPromptPreviewImage(item)}
                       alt={item.title}
                       fill
                       sizes="(max-width: 640px) 30vw, 200px"

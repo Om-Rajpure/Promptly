@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
 import Image from "next/image";
+import { getPromptPreviewImage } from "@/lib/security";
 import type { MediaType } from "@/types/database";
 
 interface MediaViewerProps {
@@ -37,47 +37,25 @@ export function MediaViewer({
   title,
   aspectRatio
 }: MediaViewerProps) {
-  const [videoFailed, setVideoFailed] = useState(false);
   const ratioCls = aspectClass(aspectRatio, mediaType);
-  const poster =
-    thumbnailUrl || "/demo/cinematic-portrait-motion-poster.jpg";
+  const displayImage = getPromptPreviewImage({
+    media_url: mediaUrl,
+    thumbnail_url: thumbnailUrl
+  });
 
   return (
     <div className="overflow-hidden rounded-[20px] border border-[#E8E3DD] bg-white p-3 shadow-[0_14px_34px_rgba(32,32,32,0.06)]">
       <div
         className={`relative w-full overflow-hidden rounded-[14px] border border-[#E8E3DD] bg-[#F1ECE5] ${ratioCls}`}
       >
-        {mediaType === "video" && !videoFailed ? (
-          <video
-            controls
-            playsInline
-            muted
-            loop
-            preload="metadata"
-            poster={poster}
-            onError={() => setVideoFailed(true)}
-            className="h-full w-full bg-[#202020] object-cover"
-            aria-label={`${title} AI video preview`}
-          >
-            <source src={mediaUrl} />
-            Your browser does not support embedded video playback.
-          </video>
-        ) : (
-          <Image
-            src={mediaType === "video" ? poster : mediaUrl}
-            alt={`${title} — AI ${mediaType} prompt preview`}
-            fill
-            priority
-            sizes="(max-width: 768px) 94vw, 480px"
-            className="object-cover"
-          />
-        )}
-
-        {mediaType === "video" && videoFailed && (
-          <div className="absolute inset-x-3 bottom-3 rounded-[10px] border border-[#E8E3DD] bg-[#202020]/90 px-3 py-2 text-xs text-[#FAF8F5]">
-            Video stream unavailable on this browser; showing high-resolution poster frame.
-          </div>
-        )}
+        <Image
+          src={displayImage}
+          alt={`${title} — AI ${mediaType === "video" ? "video" : "photo"} prompt preview`}
+          fill
+          priority
+          sizes="(max-width: 768px) 94vw, 480px"
+          className="object-cover"
+        />
       </div>
 
       <div className="flex items-center justify-between px-1 pt-3 font-mono text-[11px] font-semibold uppercase tracking-[0.1em] text-[#716A63]">

@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Copy, Edit, Search, Trash2 } from "lucide-react";
+import { getPromptPreviewImage } from "@/lib/security";
 import type { Category, PromptStatus, PromptWithCategory } from "@/types/database";
 
 interface PromptsManagerProps {
@@ -208,7 +209,7 @@ export function PromptsManager({
           >
             <div className="relative h-20 w-16 shrink-0 overflow-hidden border border-[#414141] bg-[#181818]">
               <Image
-                src={p.thumbnail_url || p.media_url}
+                src={getPromptPreviewImage(p)}
                 alt={p.title}
                 fill
                 sizes="64px"

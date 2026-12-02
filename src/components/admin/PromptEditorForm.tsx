@@ -108,14 +108,14 @@ export function PromptEditorForm({
     );
   }
 
-  async function uploadFile(file: File, kind: "photo" | "video" | "poster") {
+  async function uploadFile(file: File) {
     setError("");
-    setUploadingKind(kind);
+    setUploadingKind("photo");
     setUploadProgress(15);
 
     const formData = new FormData();
     formData.append("file", file);
-    formData.append("kind", kind);
+    formData.append("kind", "photo");
 
     try {
       const progressTimer = setInterval(() => {
@@ -137,16 +137,9 @@ export function PromptEditorForm({
       }
 
       setUploadProgress(100);
-      if (kind === "poster") {
-        setThumbnailUrl(json.url);
-        if (!ogImageUrl) setOgImageUrl(json.url);
-      } else {
-        setMediaUrl(json.url);
-        if (kind === "photo") {
-          setThumbnailUrl(json.url);
-          if (!ogImageUrl) setOgImageUrl(json.url);
-        }
-      }
+      setMediaUrl(json.url);
+      setThumbnailUrl(json.url);
+      if (!ogImageUrl) setOgImageUrl(json.url);
 
       setTimeout(() => {
         setUploadProgress(null);
@@ -192,6 +185,10 @@ export function PromptEditorForm({
       .map((t) => t.trim().toLowerCase())
       .filter(Boolean);
 
+    const previewImg =
+      thumbnailUrl ||
+      (!/\.(mp4|webm)(\?.*)?$/i.test(mediaUrl) ? mediaUrl : null);
+
     const payload = {
       title,
       slug: slug || slugify(title),
@@ -199,7 +196,7 @@ export function PromptEditorForm({
       prompt_content: promptContent,
       media_type: mediaType,
       media_url: mediaUrl,
-      thumbnail_url: thumbnailUrl || (mediaType === "photo" ? mediaUrl : null),
+      thumbnail_url: previewImg,
       category_id: categoryId,
       ai_tools: aiTools.length > 0 ? aiTools : ["ChatGPT"],
       aspect_ratio: aspectRatio,
@@ -209,7 +206,7 @@ export function PromptEditorForm({
       is_featured: isFeatured,
       seo_title: seoTitle || null,
       seo_description: seoDescription || null,
-      og_image_url: ogImageUrl || thumbnailUrl || null,
+      og_image_url: ogImageUrl || previewImg,
       canonical_url: canonicalUrl || null,
       published_at:
         targetStatus === "scheduled" && scheduledAt
@@ -542,40 +539,39 @@ export function PromptEditorForm({
 
         {/* Right Column: Media Upload, Scheduling & SEO */}
         <div className="space-y-5 lg:col-span-5">
-          {/* Field 4: Media Uploader */}
+          {/* Field 4: Image Uploader (used for both Image & Video prompts) */}
           <div className="archival-card space-y-3 p-4">
             <div className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#C65D25]">
-              4. Upload {mediaType === "video" ? "Video & Poster" : "Photo"}
+              4. Upload Preview Image
             </div>
+            <p className="text-[11px] text-[#A5A5A5]">
+              {mediaType === "video"
+                ? "Upload an image preview to display on cards and the video prompt page."
+                : "Upload the showcase image to display on cards and the prompt page."}
+            </p>
 
             <label
               onDragOver={(e) => e.preventDefault()}
               onDrop={(e) => {
                 e.preventDefault();
                 const file = e.dataTransfer.files?.[0];
-                if (file) void uploadFile(file, mediaType);
+                if (file) void uploadFile(file);
               }}
               className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-[2px] border border-dashed border-[#414141] bg-[#202020] p-5 text-center hover:border-[#C65D25]"
             >
               <Upload className="h-5 w-5 text-[#C65D25]" />
               <div className="text-xs font-medium text-[#F4F4F4]">
-                Drag & drop or click to upload {mediaType}
+                Drag &amp; drop or click to upload preview image
               </div>
               <div className="text-[11px] text-[#A5A5A5]">
-                {mediaType === "video"
-                  ? "MP4 or WebM (max 50MB)"
-                  : "JPG, PNG, WebP, or AVIF (max 10MB)"}
+                JPG, PNG, WebP, or AVIF (max 10MB)
               </div>
               <input
                 type="file"
-                accept={
-                  mediaType === "video"
-                    ? "video/mp4,video/webm"
-                    : "image/jpeg,image/png,image/webp,image/avif"
-                }
+                accept="image/jpeg,image/png,image/webp,image/avif"
                 onChange={(e) => {
                   const f = e.target.files?.[0];
-                  if (f) void uploadFile(f, mediaType);
+                  if (f) void uploadFile(f);
                 }}
                 className="hidden"
               />
@@ -584,7 +580,7 @@ export function PromptEditorForm({
             {uploadProgress !== null && (
               <div className="space-y-1">
                 <div className="flex justify-between font-mono text-[10px] text-[#A5A5A5]">
-                  <span>Uploading {uploadingKind}...</span>
+                  <span>Uploading {uploadingKind || "image"}...</span>
                   <span>{uploadProgress}%</span>
                 </div>
                 <div className="h-1.5 overflow-hidden bg-[#202020]">
@@ -598,11 +594,14 @@ export function PromptEditorForm({
 
             <div className="space-y-1.5">
               <div className="flex items-center justify-between text-[11px] text-[#A5A5A5]">
-                <span>Media URL *</span>
-                {mediaUrl && (
+                <span>Preview Image URL *</span>
+                {(mediaUrl || thumbnailUrl) && (
                   <button
                     type="button"
-                    onClick={() => setMediaUrl("")}
+                    onClick={() => {
+                      setMediaUrl("");
+                      setThumbnailUrl("");
+                    }}
                     className="flex items-center gap-1 text-[#E07A68]"
                   >
                     <X className="h-3 w-3" /> Remove
@@ -612,58 +611,28 @@ export function PromptEditorForm({
               <input
                 type="text"
                 value={mediaUrl}
-                onChange={(e) => setMediaUrl(e.target.value)}
-                placeholder="/demo/... or Supabase Storage URL"
+                onChange={(e) => {
+                  setMediaUrl(e.target.value);
+                  if (!/\.(mp4|webm)(\?.*)?$/i.test(e.target.value)) {
+                    setThumbnailUrl(e.target.value);
+                  }
+                }}
+                placeholder="/demo/... or Supabase Storage image URL"
                 className="min-h-[38px] w-full rounded-[2px] border border-[#414141] bg-[#202020] px-2.5 font-mono text-[11px] text-[#F4F4F4]"
               />
             </div>
 
-            {mediaUrl && (
+            {(thumbnailUrl || mediaUrl) && (
               <div className="overflow-hidden border border-[#414141] bg-[#181818]">
-                {mediaType === "video" ? (
-                  <video
-                    src={mediaUrl}
-                    poster={thumbnailUrl || undefined}
-                    controls
-                    muted
-                    className="max-h-56 w-full object-contain"
-                  />
-                ) : (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={mediaUrl}
-                    alt="Preview"
-                    className="max-h-56 w-full object-contain"
-                  />
-                )}
-              </div>
-            )}
-
-            {mediaType === "video" && (
-              <div className="space-y-2 border-t border-[#414141] pt-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs text-[#F4F4F4]">
-                    Video Poster Image
-                  </span>
-                  <label className="cursor-pointer text-[11px] text-[#C65D25] hover:underline">
-                    Upload Poster
-                    <input
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp,image/avif"
-                      onChange={(e) => {
-                        const f = e.target.files?.[0];
-                        if (f) void uploadFile(f, "poster");
-                      }}
-                      className="hidden"
-                    />
-                  </label>
-                </div>
-                <input
-                  type="text"
-                  value={thumbnailUrl}
-                  onChange={(e) => setThumbnailUrl(e.target.value)}
-                  placeholder="Poster image URL"
-                  className="min-h-[38px] w-full rounded-[2px] border border-[#414141] bg-[#202020] px-2.5 font-mono text-[11px] text-[#F4F4F4]"
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={
+                    !/\.(mp4|webm)(\?.*)?$/i.test(mediaUrl)
+                      ? mediaUrl
+                      : thumbnailUrl || mediaUrl
+                  }
+                  alt="Preview"
+                  className="max-h-56 w-full object-contain"
                 />
               </div>
             )}
