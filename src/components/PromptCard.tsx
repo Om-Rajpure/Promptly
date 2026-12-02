@@ -119,7 +119,7 @@ export function PromptCard({
                 <span>Video</span>
               </>
             ) : (
-              <span>Photo</span>
+              <span>Image</span>
             )}
           </span>
 

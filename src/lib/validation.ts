@@ -66,7 +66,9 @@ export const promptPayloadSchema = z.object({
     .regex(/^[a-z0-9-]+$/, "Slug must contain lowercase letters, numbers, and hyphens only"),
   description: z.string().trim().min(10, "Short description is required").max(400),
   prompt_content: z.string().trim().min(10, "Prompt content is required").max(12000),
-  media_type: z.enum(["photo", "video"]),
+  media_type: z
+    .enum(["photo", "image", "video"])
+    .transform((v) => (v === "image" ? "photo" : v)),
   media_url: safeMediaUrlSchema,
   thumbnail_url: optionalSafeMediaUrlSchema,
   category_id: z.string().uuid("Valid category ID is required"),

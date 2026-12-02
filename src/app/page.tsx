@@ -191,7 +191,7 @@ export default async function HomePage() {
                             className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
                           />
                           <span className="absolute left-2.5 top-2.5 rounded-[6px] bg-[#202020]/85 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-white">
-                            {heroLead.media_type}
+                            {heroLead.media_type === "video" ? "Video" : "Image"}
                           </span>
                         </div>
                         <div className="space-y-1 px-1 pb-1 pt-2.5">

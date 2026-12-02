@@ -47,7 +47,11 @@ export default async function ExplorePage({ searchParams }: ExplorePageProps) {
   const offset = (page - 1) * limit;
 
   const mediaParam: MediaType | "all" =
-    sp.media === "photo" || sp.media === "video" ? sp.media : "all";
+    sp.media === "photo" || sp.media === "image"
+      ? "photo"
+      : sp.media === "video"
+        ? "video"
+        : "all";
   const sortParam =
     sp.sort === "most_copied" || sp.sort === "most_popular"
       ? sp.sort

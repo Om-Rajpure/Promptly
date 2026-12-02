@@ -162,19 +162,20 @@ export function PromptsManager({
           ))}
         </select>
         <select
+          aria-label="Filter by generation type"
           value={mediaFilter}
           onChange={(e) => setMediaFilter(e.target.value)}
           style={{ colorScheme: "dark" }}
           className="min-h-[40px] rounded-[6px] border border-[#414141] bg-[#2B2B2B] px-3 text-xs text-[#F4F4F4]"
         >
           <option value="all" className="bg-[#202020] text-[#F4F4F4]">
-            All Media Types
+            All Generation Types
           </option>
           <option value="photo" className="bg-[#202020] text-[#F4F4F4]">
-            Photo
+            Image Generation
           </option>
           <option value="video" className="bg-[#202020] text-[#F4F4F4]">
-            Video
+            Video Generation
           </option>
         </select>
         <select

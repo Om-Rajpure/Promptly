@@ -345,20 +345,24 @@ export function PromptEditorForm({
             {/* Field 3, 7, 9 */}
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               <div>
-                <label className="mb-1.5 block text-xs text-[#A5A5A5]">
-                  3. Media Type
+                <label
+                  htmlFor="prompt-generation-type"
+                  className="mb-1.5 block text-xs text-[#A5A5A5]"
+                >
+                  3. Generation Type
                 </label>
                 <select
+                  id="prompt-generation-type"
                   value={mediaType}
                   onChange={(e) => setMediaType(e.target.value as MediaType)}
                   style={{ colorScheme: "dark" }}
                   className="min-h-[42px] w-full rounded-[6px] border border-[#414141] bg-[#202020] px-3 text-xs text-[#F4F4F4] outline-none focus:border-[#C65D25]"
                 >
                   <option value="photo" className="bg-[#202020] text-[#F4F4F4]">
-                    Photo
+                    Image Generation
                   </option>
                   <option value="video" className="bg-[#202020] text-[#F4F4F4]">
-                    Video
+                    Video Generation
                   </option>
                 </select>
               </div>
